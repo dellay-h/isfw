@@ -737,7 +737,7 @@ function render() {
   if (f) {
     const e = G.enemyDef(f.enemyId);
     const u = G.enemyUnit(e, f.elapsed);
-    // player on top, enemy anchored to the bottom of the box (CSS .side.enemy)
+    // player in the top half, enemy from the middle down (CSS #proc .side)
     pane.innerHTML = `<div class="side">
       <div class="row"><span class="k">src</span><span class="v">${fmt(Math.max(0, s.hp), 1)} / ${fmt(d.maxHp, 1)}</span>${bar(s.hp, d.maxHp)}${dotText(f.pDots, d.maxHp)}${shieldText(f.pShield)}</div>
       ${d.maxMana ? `<div class="row"><span class="k">mp</span><span class="v">${fmt(s.mana, 1)} / ${fmt(d.maxMana, 0)}</span>${bar(s.mana, d.maxMana)}</div>` : ''}

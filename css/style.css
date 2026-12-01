@@ -121,8 +121,9 @@ button.quiet { border-color: transparent; color: var(--muted); }
   background: var(--panel);
   border: 1px solid var(--line);
 }
-/* enemy rows sit at the bottom; the gap above them absorbs the slack */
-#proc .side.enemy { margin-top: auto; }
+/* the player's rows fill the top half, the enemy's start at the middle
+   (pushed lower only if the player has more rows than half holds) */
+#proc .side:not(.enemy) { min-height: 50%; flex-shrink: 0; }
 #proc .row { display: flex; gap: 8px; align-items: center; }
 #proc .k { width: 40px; color: var(--muted); }
 #proc .v { width: 110px; text-align: right; font-variant-numeric: tabular-nums; }
