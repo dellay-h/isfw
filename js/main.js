@@ -764,7 +764,7 @@ function render() {
       ${u.actions.map((a) => {
         if (!a.countdown) return '';
         return `<div class="row warn"><span class="k"></span><span class="v">${fmt(Math.max(0, a.interval - (f.eTimers[a.key] || 0)), 1)}s</span><span>${e.id} ${a.name} (${fmt(a.hit + a.pct * d.maxHp, 0)})</span></div>`;
-      }).join('')}</div>`
+      }).join('')}</div>
       <div class="row clock"><span class="k">t</span><span class="v">${fmt(f.elapsed, 1)}s</span>${d.actions.length ? '' : '<span class="muted">no attack or spell loaded</span>'}</div>`;
   } else if (s.retry) {
     pane.innerHTML = `
