@@ -737,7 +737,8 @@ function render() {
   if (f) {
     const e = G.enemyDef(f.enemyId);
     const u = G.enemyUnit(e, f.elapsed);
-    pane.innerHTML = `
+    // player on top, enemy anchored to the bottom of the box (CSS .side.enemy)
+    pane.innerHTML = `<div class="side">
       <div class="row"><span class="k">src</span><span class="v">${fmt(Math.max(0, s.hp), 1)} / ${fmt(d.maxHp, 1)}</span>${bar(s.hp, d.maxHp)}${dotText(f.pDots, d.maxHp)}${shieldText(f.pShield)}</div>
       ${d.maxMana ? `<div class="row"><span class="k">mp</span><span class="v">${fmt(s.mana, 1)} / ${fmt(d.maxMana, 0)}</span>${bar(s.mana, d.maxMana)}</div>` : ''}
       ${d.actions.map((a) => {
@@ -751,6 +752,7 @@ function render() {
         const done = Math.min(p.cooldown, f.empower[p.id] || 0);
         return `<div class="row act-row emp-row"><span class="k"></span><span class="v">${done >= p.cooldown ? 'ready' : `${fmt(p.cooldown - done, 1)}s`}</span>${bar(done, p.cooldown, 'mini')}<span class="muted">${p.id} ${G.skillDef(p.id).name}</span></div>`;
       }).join('')}
+      </div><div class="side enemy">
       <div class="row"><span class="k">${e.id}</span><span class="v">${fmt(Math.max(0, f.eHp), 1)} / ${fmt(u.maxHp, 1)}</span>${bar(f.eHp, u.maxHp)}${dotText(f.eDots, u.maxHp)}${shieldText(f.eShield)}${u.block ? `<span class="muted">block ${fmt(f.eBlock, 1)}</span>` : ''}</div>
       ${u.actions.filter((a) => !a.countdown).map((a) => {
         // the enemy's attacks and spells: time to the next use (desktop only)
@@ -762,7 +764,7 @@ function render() {
       ${u.actions.map((a) => {
         if (!a.countdown) return '';
         return `<div class="row warn"><span class="k"></span><span class="v">${fmt(Math.max(0, a.interval - (f.eTimers[a.key] || 0)), 1)}s</span><span>${e.id} ${a.name} (${fmt(a.hit + a.pct * d.maxHp, 0)})</span></div>`;
-      }).join('')}`;
+      }).join('')}`</div>`;
   } else if (s.retry) {
     pane.innerHTML = `
       <div class="row"><span class="k">src</span><span class="v">${fmt(Math.max(0, s.hp), 1)} / ${fmt(d.maxHp, 1)}</span>${bar(s.hp, d.maxHp)}</div>

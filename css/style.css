@@ -115,10 +115,14 @@ button.quiet { border-color: transparent; color: var(--muted); }
 #proc {
   height: 200px;
   overflow-y: auto;
+  display: flex;
+  flex-direction: column;
   padding: 4px 6px;
   background: var(--panel);
   border: 1px solid var(--line);
 }
+/* enemy rows sit at the bottom; the gap above them absorbs the slack */
+#proc .side.enemy { margin-top: auto; }
 #proc .row { display: flex; gap: 8px; align-items: center; }
 #proc .k { width: 40px; color: var(--muted); }
 #proc .v { width: 110px; text-align: right; font-variant-numeric: tabular-nums; }
