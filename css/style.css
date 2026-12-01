@@ -124,6 +124,8 @@ button.quiet { border-color: transparent; color: var(--muted); }
 /* the player's rows fill the top half, the enemy's start at the middle
    (pushed lower only if the player has more rows than half holds) */
 #proc .side:not(.enemy) { min-height: 50%; flex-shrink: 0; }
+/* fight time: always on the bottom line */
+#proc .clock { margin-top: auto; }
 #proc .row { display: flex; gap: 8px; align-items: center; }
 #proc .k { width: 40px; color: var(--muted); }
 #proc .v { width: 110px; text-align: right; font-variant-numeric: tabular-nums; }

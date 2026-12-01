@@ -737,7 +737,8 @@ function render() {
   if (f) {
     const e = G.enemyDef(f.enemyId);
     const u = G.enemyUnit(e, f.elapsed);
-    // player in the top half, enemy from the middle down (CSS #proc .side)
+    // player in the top half, enemy from the middle down, fight time at the
+    // bottom (CSS #proc .side, .clock)
     pane.innerHTML = `<div class="side">
       <div class="row"><span class="k">src</span><span class="v">${fmt(Math.max(0, s.hp), 1)} / ${fmt(d.maxHp, 1)}</span>${bar(s.hp, d.maxHp)}${dotText(f.pDots, d.maxHp)}${shieldText(f.pShield)}</div>
       ${d.maxMana ? `<div class="row"><span class="k">mp</span><span class="v">${fmt(s.mana, 1)} / ${fmt(d.maxMana, 0)}</span>${bar(s.mana, d.maxMana)}</div>` : ''}
@@ -760,11 +761,11 @@ function render() {
         const wait = a.cost > f.eMana + 1e-9 && done >= a.interval;
         return `<div class="row act-row"><span class="k"></span><span class="v">${wait ? 'mp' : `${fmt(Math.max(0, a.interval - done), 1)}s`}</span>${bar(done, a.interval, 'mini')}<span class="muted">${a.name}</span></div>`;
       }).join('')}
-      <div class="row"><span class="k">t</span><span class="v">${fmt(f.elapsed, 1)}s</span>${d.actions.length ? '' : '<span class="muted">no attack or spell loaded</span>'}</div>
       ${u.actions.map((a) => {
         if (!a.countdown) return '';
         return `<div class="row warn"><span class="k"></span><span class="v">${fmt(Math.max(0, a.interval - (f.eTimers[a.key] || 0)), 1)}s</span><span>${e.id} ${a.name} (${fmt(a.hit + a.pct * d.maxHp, 0)})</span></div>`;
-      }).join('')}</div>`;
+      }).join('')}</div>`
+      <div class="row clock"><span class="k">t</span><span class="v">${fmt(f.elapsed, 1)}s</span>${d.actions.length ? '' : '<span class="muted">no attack or spell loaded</span>'}</div>`;
   } else if (s.retry) {
     pane.innerHTML = `
       <div class="row"><span class="k">src</span><span class="v">${fmt(Math.max(0, s.hp), 1)} / ${fmt(d.maxHp, 1)}</span>${bar(s.hp, d.maxHp)}</div>
