@@ -764,7 +764,7 @@ function render() {
       ${u.actions.map((a) => {
         if (!a.countdown) return '';
         return `<div class="row warn"><span class="k"></span><span class="v">${fmt(Math.max(0, a.interval - (f.eTimers[a.key] || 0)), 1)}s</span><span>${e.id} ${a.name} (${fmt(a.hit + a.pct * d.maxHp, 0)})</span></div>`;
-      }).join('')}`</div>`;
+      }).join('')}</div>`;
   } else if (s.retry) {
     pane.innerHTML = `
       <div class="row"><span class="k">src</span><span class="v">${fmt(Math.max(0, s.hp), 1)} / ${fmt(d.maxHp, 1)}</span>${bar(s.hp, d.maxHp)}</div>
