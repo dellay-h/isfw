@@ -430,6 +430,11 @@ button.armed { color: var(--err); border-color: var(--err); }
 #essence .tip::after { white-space: normal; width: 220px; text-align: left; }
 
 /* targets: max kills change in its own column, so the count never moves */
+/* targets: status (open/active/closed) and run/stop keep one width, so
+   starting or stopping a fight doesn't resize the columns (phones use
+   fixed column widths instead, further down) */
+#targets td:nth-child(9) { min-width: calc(6ch + 12px); }
+#targets button[data-act=run], #targets button[data-act=stop] { min-width: calc(4ch + 18px); }
 #targets td.gain { padding-left: 0; width: 7ch; min-width: 7ch; }
 #p-xpbar .bar { display: block; max-width: none; }
 
