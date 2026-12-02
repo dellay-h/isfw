@@ -409,12 +409,18 @@ function applyAutoEquip(s) {
 // ---------- prestige shop ----------
 export const shopItems = () => PRESTIGE_SHOP;
 export const shopDef = (id) => PRESTIGE_SHOP.find((x) => x.id === id);
-export const shopLevel = (s, id) => Math.min(s.prestige.shop[id] || 0, shopDef(id)?.max ?? 0);
+// Items without max have no cap.
+export function shopLevel(s, id) {
+  const x = shopDef(id);
+  if (!x) return 0;
+  const lv = Math.max(0, Math.floor(s.prestige.shop[id] || 0));
+  return x.max > 0 ? Math.min(lv, x.max) : lv;
+}
 // Points for the next level, or null at max level.
 export function shopCost(s, id) {
   const x = shopDef(id);
   const lv = shopLevel(s, id);
-  if (!x || lv >= x.max) return null;
+  if (!x || (x.max > 0 && lv >= x.max)) return null;
   return (x.cost?.base || 0) + (x.cost?.step || 0) * lv;
 }
 // An item's `requires`: another item that must be owned first.
@@ -878,7 +884,7 @@ export function devSetEssenceShop(s, id, lv) {
 export function devSetShop(s, id, lv) {
   const x = shopDef(id);
   if (!x) return false;
-  const n = Math.max(0, Math.min(x.max, Math.floor(Number(lv) || 0)));
+  const n = Math.max(0, Math.min(x.max > 0 ? x.max : Infinity, Math.floor(Number(lv) || 0)));
   if (n) s.prestige.shop[id] = n; else delete s.prestige.shop[id];
   s.prestige.free = s.prestige.free.slice(0, freeCount(s));
   afterRunEdit(s);

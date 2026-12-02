@@ -918,7 +918,7 @@ function renderShop() {
       ? '<span class="muted">max</span>'
       : `<button data-act="buy" data-id="${x.id}" ${G.canBuy(s, x.id) ? '' : 'disabled'}>${cost} pt</button>${G.shopMissing(s, x.id) ? `<div class="muted">needs ${G.shopMissing(s, x.id)}</div>` : ''}`;
     const nw = G.isShopNew(s, x.id);
-    return `${head}<tr${lv ? '' : ' class="muted"'}${nw ? ` data-pnew="${x.id}"` : ''}><td>${x.id}${nw ? ' <span class="badge" title="new">•</span>' : ''}</td><td>${x.name}<div class="muted">lv ${lv}/${x.max}</div></td><td>${shopLines(x)}<span class="muted">/lv</span></td><td>${btn}</td></tr>`;
+    return `${head}<tr${lv ? '' : ' class="muted"'}${nw ? ` data-pnew="${x.id}"` : ''}><td>${x.id}${nw ? ' <span class="badge" title="new">•</span>' : ''}</td><td>${x.name}<div class="muted">lv ${lv}${x.max > 0 ? `/${x.max}` : ''}</div></td><td>${shopLines(x)}<span class="muted">/lv</span></td><td>${btn}</td></tr>`;
   }).join('');
 }
 

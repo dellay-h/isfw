@@ -46,7 +46,6 @@ function problems() {
     if (!x.id) p.push('missing id');
     else if (ids.filter((y) => y === x.id).length > 1) p.push(`id ${x.id} is used more than once`);
     if (!['prestige', 'essence'].includes(x.shop)) p.push('pick a shop');
-    if (x.shop === 'prestige' && !x.retired && !(x.max >= 1)) p.push('max level must be 1 or more');
     if (!x.cost || !Number.isFinite(x.cost.base)) p.push('missing cost');
     for (const [j, f] of (x.effects || []).entries()) {
       if (!ATTRS.some((a) => a.key === f.stat)) p.push(`bonus ${j + 1}: unknown attribute ${f.stat}`);
@@ -136,7 +135,7 @@ function itemBlock(x, i, warns, first, last) {
   const fx = x.effects || [];
   const feats = Object.keys(FEATURES).filter((k) => x[k] !== undefined);
   const missing = Object.keys(FEATURES).filter((k) => x[k] === undefined && (x.shop === 'prestige' || !FEATURES[k].prestige));
-  const head = [x.max > 0 ? `max ${x.max}` : x.shop === 'prestige' ? 'max ?' : 'no cap', `cost ${num(x.cost?.base || 0)}${x.cost?.step ? ` +${num(x.cost.step)}/lv` : ''}`];
+  const head = [x.max > 0 ? `max ${x.max}` : 'no cap', `cost ${num(x.cost?.base || 0)}${x.cost?.step ? ` +${num(x.cost.step)}/lv` : ''}`];
   const what = summary(x);
   return `<details class="en${x.retired ? ' retired' : ''}" data-key="${esc(key)}"${open.has(key) ? ' open' : ''} data-item="${esc(x.id)}">
     <summary>${esc(x.id)} ${esc(x.name)}${x.retired ? ' <span class="muted">retired</span>' : ''} <span class="muted">· ${head.join(' · ')}${what ? ` · ${esc(what)}` : ''}</span>${warns.length ? ` <span class="warn">· ${warns.length} issue${warns.length > 1 ? 's' : ''}</span>` : ''}</summary>
@@ -154,7 +153,7 @@ function itemBlock(x, i, warns, first, last) {
       </div>
       ${warns.map((w) => `<div class="warn">${esc(w)}</div>`).join('')}
       <table class="dev-table">
-        <tr><td class="lbl">max level${x.shop === 'essence' ? ' (0 = no cap)' : ''}</td><td>${numInput(i, 'max', x.max ?? 0, { int: true })}</td></tr>
+        <tr><td class="lbl">max level (0 = no cap)</td><td>${numInput(i, 'max', x.max ?? 0, { int: true })}</td></tr>
         <tr><td class="lbl">cost (first level)</td><td>${numInput(i, 'cost.base', x.cost?.base)}</td></tr>
         <tr><td class="lbl">cost + per level bought</td><td>${numInput(i, 'cost.step', x.cost?.step)}</td></tr>
       </table>
@@ -228,7 +227,7 @@ function onInput(el) {
     x.shop = el.value;
     if (x.shop === 'prestige' && x.max === undefined) x.max = 1;
     if (x.shop === 'essence') delete x.max;
-  } else if (path === 'max' && x.shop === 'essence') {
+  } else if (path === 'max') {
     const v = parseInt(el.value, 10);
     if (v > 0) x.max = v; else delete x.max;
   } else if (t === 'rank-list') {

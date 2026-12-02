@@ -56,7 +56,7 @@ export function renderRun() {
   // prestige shop: set any level, nothing spent or refunded
   $('#dr-shop tbody').innerHTML = G.shopItems().map((x) => `<tr data-shop="${esc(x.id)}">
       <td>${esc(x.id)}</td><td>${esc(x.name)}</td>
-      <td>${numIn(`data-run="shop" min="0" max="${x.max}"`, G.shopLevel(s, x.id))} <span class="muted">/ ${x.max}</span></td>
+      <td>${numIn(`data-run="shop" min="0"${x.max > 0 ? ` max="${x.max}"` : ''}`, G.shopLevel(s, x.id))}${x.max > 0 ? ` <span class="muted">/ ${x.max}</span>` : ''}</td>
     </tr>`).join('');
   // essence shop: set any level (no max), nothing spent or refunded
   $('#dr-eshop tbody').innerHTML = G.essenceItems().map((x) => `<tr data-eshop="${esc(x.id)}">

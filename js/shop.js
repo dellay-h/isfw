@@ -8,7 +8,7 @@
 //   retired    true: out of the game; saves that bought it get the cost back
 //              on load (in points or essence) and lose the levels. Clear it
 //              to bring the item back
-//   max        highest level (essence items: optional, none = no cap)
+//   max        highest level (optional, none = no cap)
 //   cost       { base, step }: the next level costs base + step x levels bought
 //
 // What each level gives (any combination):
@@ -41,6 +41,7 @@ export const SHOP = [
   { id: 'P06', shop: 'prestige', name: 'muscle memory', retired: true, max: 1, cost: { base: 3, step: 0 }, free: 1, freeExclude: ['S01'] },
   { id: 'P08', shop: 'prestige', name: 'routine', retired: true, max: 1, cost: { base: 10, step: 0 }, autoEquip: true },
   { id: 'P12', shop: 'prestige', name: 'improved fighting', max: 1, cost: { base: 1, step: 0 }, unlockSkill: 'X05' },
+  { id: 'P17', shop: 'prestige', name: 'improved fighting+', cost: { base: 1, step: 1 }, effects: [{ stat: 'maxHp', kind: 'flat', v: 1 }, { stat: 'damage', kind: 'flat', v: 0.1 }, { stat: 'magicPower', kind: 'flat', v: 0.1 }], requires: 'P12' },
   { id: 'P13', shop: 'prestige', name: 'essence collector', retired: true, max: 1, cost: { base: 10, step: 0 } },
   { id: 'P09', shop: 'prestige', name: 'limit breaker', max: 1, cost: { base: 0, step: 0 }, limitGrowth: ['common'] },
   { id: 'P10', shop: 'prestige', name: 'limit breaker: elites', retired: true, max: 1, cost: { base: 1, step: 0 }, limitGrowth: ['elite'], requires: 'P09' },

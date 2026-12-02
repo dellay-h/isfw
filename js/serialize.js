@@ -136,7 +136,7 @@ const SHOP_HEADER = `// Prestige and essence shop items. Written by the dev/shop
 //   retired    true: out of the game; saves that bought it get the cost back
 //              on load (in points or essence) and lose the levels. Clear it
 //              to bring the item back
-//   max        highest level (essence items: optional, none = no cap)
+//   max        highest level (optional, none = no cap)
 //   cost       { base, step }: the next level costs base + step x levels bought
 //
 // What each level gives (any combination):
