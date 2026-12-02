@@ -32,16 +32,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
-  deploy:
+  build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -63,11 +56,24 @@ jobs:
             cp -r dev/index.html dev/css dev/js _site/dev/
             grep -q "mode: 'dev'" _site/dev/js/site.js
           fi
-          touch _site/.nojekyll
           find _site -type f | sort
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
+
+  # Deploys in its own job, after the upload has finished (the setup the
+  # Pages actions recommend; deploying in the same job started failing to
+  # find the uploaded site in Dec 2026).
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
