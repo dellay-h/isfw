@@ -34,7 +34,7 @@ export const ENEMIES = [
   },
   {
     id: 'E014', name: 'squire', tier: 2, rank: 'challenge', limit: 1,
-    base: { maxHp: 50, block: 5, damage: 3, attackSpeed: -0.2, armor: 100 },
+    base: { maxHp: 50, block: 5, damage: 3, attackSpeed: -20, armor: 100 },
     skills: [{ skill: 'M03', level: 1 }],
     rewards: [],
     skillRewards: [
@@ -83,7 +83,7 @@ export const ENEMIES = [
     base: { maxHp: 10 },
     skills: [],
     rewards: [
-      { stat: 'attackSpeed', total: 0.2 },
+      { stat: 'attackSpeed', total: 20 },
     ],
     skillRewards: [
       { skill: 'S03', level: 1, at: 'first' },
@@ -125,11 +125,11 @@ export const ENEMIES = [
   },
   {
     id: 'E010', name: 'vampire', tier: 1, rank: 'boss', profile: 'defensive', limit: 1,
-    base: { lifesteal: 0.4, damage: 1, attackSpeed: -0.15 },
+    base: { lifesteal: 0.4, damage: 1, attackSpeed: -15 },
     skills: [],
     rewards: [
       { stat: 'damage', total: 0.5 },
-      { stat: 'attackSpeed', total: 0.1 },
+      { stat: 'attackSpeed', total: 10 },
     ],
     skillRewards: [
       { skill: 'S10', level: 1, at: 1 },

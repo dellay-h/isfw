@@ -47,7 +47,9 @@ const SKILLS_HEADER = `// Skill data, shared by the player and enemies. Written 
 //                         physical, spells magic
 //     base, scaling       hit = base + power x scaling
 //     pctMaxHp            + this fraction of the target's max hp on each hit
-//     time, speedScaling  uses per second = 1 / time + speed x speedScaling
+//     time, speedScaling  uses per second = speed multiplier / time; speed
+//                         (aspd for attacks, mag spd for spells) counts x
+//                         speedScaling (0 = none). See game.js actionRate
 //     hits                hits per use (default 1)
 //     cost                mana per use (waits until affordable)
 //     lifesteal           heals this fraction of the damage dealt
@@ -66,8 +68,9 @@ const SKILLS_HEADER = `// Skill data, shared by the player and enemies. Written 
 //            at least "at" active skills with an attack, mods apply (negative
 //            bonuses, keys in data.js MODS). Each attack skill applies its own.
 //   slots:   extra skill slots (player)
-//   rush:    { attackSpeed, duration } +attackSpeed at the start of a fight,
-//            falling to 0 over duration seconds (player and enemies)
+//   rush:    { attackSpeed, duration } +attackSpeed points at the start of a
+//            fight (100 = 2x uses), falling to 0 over duration seconds
+//            (player and enemies)
 //   winHeal: heals this fraction of max hp after each win (player)
 //   aura:    { type, base, pctMaxHp } damage per second to the opponent during
 //            a fight = base + pctMaxHp x own max hp; type default magic

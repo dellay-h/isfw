@@ -105,12 +105,25 @@ const secs = (x) => String(Number(Number(x).toFixed(2)));
 // Hover formula: "label: Y = B + (A × attribute)".
 const formula = (label, y, b, a, attr) => `${label}: ${exact(y)} = ${exact(b || 0)} + (${exact(a || 0)} × ${attr})`;
 
+// Speed (aspd / mag spd): points and % bonus -> uses per second multiplier
+// at speed scaling 1, e.g. "+20 +10% (132%)".
+const speedTotal = (p, pct) => G.speedCurve(p) * Math.max(G.SPEED_PCT_FLOOR, 1 + pct);
+function speedText(p, pct, html = true) {
+  const bits = [];
+  if (p) bits.push(signed(p, 1).replace(/\.0$/, ''));
+  if (pct) bits.push(`${pct > 0 ? '+' : ''}${fmt(pct * 100, 0)}%`);
+  const total = `${fmt(speedTotal(p, pct) * 100, 0)}%`;
+  if (!bits.length) return total;
+  return html ? `<span class="muted">${bits.join(' ')}</span> ${total}` : `${bits.join(' ')} (${total})`;
+}
+
 // An attack or spell. Formulas are only shown on hover.
 function describeAction(kind, L, total, prev, d) {
   const a = total[kind];
   const ks = G.KIND_STATS[kind];
   const power = d[ks.power];
   const speed = d[ks.speed];
+  const spct = d.speedPct?.[ks.speed] || 0;
   const pl = G.STAT_LABEL[ks.power];
   const sl = G.STAT_LABEL[ks.speed];
   const n = (x) => x || 0;
@@ -122,9 +135,10 @@ function describeAction(kind, L, total, prev, d) {
     const pct = n(a.pctMaxHp) ? `${exact(a.pctMaxHp * 100)}% target max hp` : '';
     bits.push(`hit ${[flat ? fmt(G.actionHit(a, power)) : '', pct].filter(Boolean).join(' + ')}${n(a.hits) > 1 ? ` ×${a.hits}` : ''}`);
   }
-  const rate = G.actionRate(a, speed);
-  // seconds per use = 1 / (1 / interval + speed scaling x speed); only the result is shown
+  const rate = G.actionRate(a, speed, spct);
+  // seconds per use = time / speed multiplier (game.js actionRate)
   bits.push(`cooldown ${rate > 0 ? `${secs(1 / rate)}s` : '—'}`);
+  if (a.time) tip.push(`cooldown: ${secs(rate > 0 ? 1 / rate : 0)}s = ${secs(a.time)}s ÷ ${fmt(G.speedMult(a, speed, spct) * 100, 0)}% speed (${sl} ${speedText(speed, spct, false)}${n(a.speedScaling) === 1 ? '' : `, × speed scaling ${exact(n(a.speedScaling))}`})`);
   if (a.dot) {
     const o = a.dot;
     const p = [];
@@ -195,7 +209,7 @@ function describe(L, total, prev, d) {
   if (L.slots) parts.push(`skill slots +${L.slots}`);
   if (L.rush) {
     const r = total.rush;
-    parts.push(`+${fmt(r.attackSpeed || 0, 2)} aspd at fight start, falling to 0 over ${fmt(r.duration || 0, 1)}s`);
+    parts.push(`+${fmt(r.attackSpeed || 0, 0)} aspd (${exact(G.speedCurve(r.attackSpeed || 0))}x attacks/s) at fight start, falling to 0 over ${fmt(r.duration || 0, 1)}s`);
   }
   if (L.winHeal) parts.push(`heals ${fmt(L.winHeal * 100, 0)}% max hp after each win`);
   if (L.aura) {
@@ -294,7 +308,8 @@ function statsBreakdown(e, d) {
   if (u.magicResist) rows.push(['mag res', `${fmt(u.magicResist, 0)} <span class="muted">(-${fmt(armorReduction(u.magicResist) * 100, 0)}% magic dmg)</span>`]);
   if (u.block) rows.push(['block', fmt(u.block, 1)]);
   for (const [k, label, dp] of [['damage', 'dmg', 2], ['attackSpeed', 'aspd', 2], ['magicPower', 'mag pwr', 2], ['magicSpeed', 'mag spd', 2], ['maxMana', 'max mp', 0], ['manaRegen', 'mp regen', 2], ['blockShred', 'block shred', 1]]) {
-    if (u[k]) rows.push([label, fmt(u[k], dp)]);
+    const sp = u.speedPct?.[k];
+    if (sp !== undefined) { if (u[k] || sp) rows.push([label, speedText(u[k], sp)]); } else if (u[k]) rows.push([label, fmt(u[k], dp)]);
   }
   if (u.lifesteal) rows.push(['lifesteal', `${fmt(u.lifesteal * 100, 0)}% of physical dmg dealt`]);
   if (!u.actions.length) {
@@ -381,6 +396,15 @@ function breakdown(key, d) {
   if (['maxHp', 'damage', 'attackSpeed', 'magicPower', 'magicSpeed', 'maxMana', 'manaRegen', 'armor', 'magicResist', 'block'].includes(key)) {
     const dp = 3;
     grouped(P.flat[key], (v, plain) => (plain ? fmt(v, dp) : signed(v, dp)), rows);
+    if (G.SPEED_STATS.includes(key)) {
+      // speed: points (level bonus applies to them), then % bonuses apart
+      if (P.lvl !== 1) rows.push([`lvl ${s.level} bonus`, levelText(sum(P.flat[key]), P.lvl), 'sep']);
+      rows.push(['points', `${fmt(d[key], dp)} <span class="muted">(${fmt(G.speedCurve(d[key]) * 100, 1)}% speed)</span>`, 'sep']);
+      if (P.pct[key].length) grouped(P.pct[key], (v) => `${v >= 0 ? '+' : ''}${fmt(v * 100, 0)}%`, rows);
+      rows.push(['total speed', `${fmt(speedTotal(d[key], d.speedPct[key]) * 100, 1)}% uses/s`, 'total']);
+      rows.push(['', '<span class="muted">+100 points = 2x, -100 = half; % bonuses multiply on top. Each attack or spell gets this × its speed scaling.</span>']);
+      return rows;
+    }
     if (P.pct[key].length) {
       rows.push(['subtotal', fmt(sum(P.flat[key]), dp), 'sep']);
       grouped(P.pct[key], (v) => `${v >= 0 ? '+' : ''}${fmt(v * 100, 0)}%`, rows);
@@ -569,7 +593,7 @@ function renderSkills(d) {
   const lib = G.playerSkills().filter((k) => G.skillVisible(s, k.id));
   const sps = G.specials().filter((k) => G.skillVisible(s, k.id));
   const levels = lib.map((k) => G.skillLevel(s, k.id));
-  const key = JSON.stringify([s.slots, s.loadouts, s.prestige.free, s.prestige.freeOff, s.prestige.auto, s.prestige.shop, s.prestige.count, s.essence.shop, G.essenceOn(s), s.revealed, levels, sps.map((x) => G.skillLevel(s, x.id)), s.kills, s.fresh, fmt(d.damage, 3), fmt(d.attackSpeed, 3), fmt(d.magicPower, 3), fmt(d.magicSpeed, 3)]);
+  const key = JSON.stringify([s.slots, s.loadouts, s.prestige.free, s.prestige.freeOff, s.prestige.auto, s.prestige.shop, s.prestige.count, s.essence.shop, G.essenceOn(s), s.revealed, levels, sps.map((x) => G.skillLevel(s, x.id)), s.kills, s.fresh, fmt(d.damage, 3), fmt(d.attackSpeed, 3), fmt(d.magicPower, 3), fmt(d.magicSpeed, 3), d.speedPct]);
   if (key === lastSkillKey) return;
   lastSkillKey = key;
 
@@ -668,9 +692,9 @@ function render() {
   if ($('#m-hp').innerHTML !== mhp) $('#m-hp').innerHTML = mhp;
   $('#p-hpbar').innerHTML = bar(s.hp, d.maxHp);
   $('#p-dmg').textContent = fmt(d.damage, 3);
-  $('#p-aspd').textContent = fmt(d.attackSpeed, 3);
+  $('#p-aspd').innerHTML = speedText(d.attackSpeed, d.speedPct.attackSpeed);
   $('#p-mpow').textContent = fmt(d.magicPower, 3);
-  $('#p-mspd').textContent = fmt(d.magicSpeed, 3);
+  $('#p-mspd').innerHTML = speedText(d.magicSpeed, d.speedPct.magicSpeed);
   $('#p-mp').textContent = `${fmt(s.mana, 1)} / ${fmt(d.maxMana, 0)}`;
   $('#p-mpbar').innerHTML = bar(s.mana, d.maxMana || 1);
   $('#p-mpregen').textContent = `${fmt(d.manaRegen, 2)}/s`;

@@ -16,7 +16,7 @@ const ACTION_PROPS = [
   { path: 'base', label: 'base hit', def: 1 },
   { path: 'scaling', label: 'power scaling', def: 1 },
   { path: 'time', label: 'interval (s)', def: 1 },
-  { path: 'speedScaling', label: 'speed scaling', def: 1 },
+  { path: 'speedScaling', label: 'speed scaling (share of aspd / mag spd it gets, 0 = none)', def: 1 },
   { path: 'pctMaxHp', label: '+ target max hp per hit (0.1 = 10%)', def: 0.1 },
   { path: 'hits', label: 'hits per use', def: 2, int: true },
   { path: 'cost', label: 'mana cost', def: 5 },
@@ -43,14 +43,14 @@ const PARTS = {
   empower: { label: 'empower (next attack)', make: () => ({ mult: 1, cooldown: 5 }) },
   mods: { label: 'attribute bonuses', make: () => ({ damageFlat: 1 }) },
   slots: { label: 'skill slots', make: () => 1 },
-  rush: { label: 'rush (attack speed at fight start, decaying)', make: () => ({ attackSpeed: 3, duration: 4 }) },
+  rush: { label: 'rush (attack speed at fight start, decaying)', make: () => ({ attackSpeed: 300, duration: 4 }) },
   winHeal: { label: 'heal after each win (max hp fraction; player)', make: () => 0.05 },
   aura: { label: 'aura (damage/s to the opponent in fights)', make: () => ({ type: 'magic', base: 1 }) },
 };
 const SIMPLE = {
   onHit: [['base', 'base'], ['scaling', 'scaling (x dmg)']],
   empower: [['mult', 'bonus (1 = +100%)'], ['cooldown', 'cooldown (s)'], ['armorPen', 'armor pen']],
-  rush: [['attackSpeed', 'aspd bonus at the start'], ['duration', 'falls to 0 over (s)']],
+  rush: [['attackSpeed', 'aspd points at the start (100 = 2x)'], ['duration', 'falls to 0 over (s)']],
   aura: [['base', 'damage/s'], ['pctMaxHp', '+ own max hp/s (0.05 = 5%)']],
 };
 

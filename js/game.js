@@ -898,13 +898,30 @@ export const KIND_STATS = {
   spell: { power: 'magicPower', speed: 'magicSpeed' },
 };
 export const actionHit = (a, power) => (a.base || 0) + power * (a.scaling || 0);
-export const actionRate = (a, speed) => (a.time ? 1 / a.time : 0) + (a.speedScaling || 0) * speed;
+// Speed (attack speed for attacks, cast speed for spells) multiplies an
+// action's uses per second; time divides everything:
+//   uses per second = speedCurve(points x k) x (1 + pct x k) / time
+// k = the action's speedScaling (0 = speed has no effect). Points: +100 =
+// 2x uses, -100 = half (positive points add uses in a straight line, negative
+// ones add cooldown in a straight line, so +n and -n cancel). pct: the sum of
+// the % speed bonuses, a straight line (+10% = 1.1x, -30% = 0.7x), never
+// below SPEED_PCT_FLOOR (a safety net, not a game rule).
+export const SPEED_PCT_FLOOR = 0.1;
+export const SPEED_STATS = ['attackSpeed', 'magicSpeed'];
+export const speedCurve = (p) => (p >= 0 ? 1 + p / 100 : 1 / (1 - p / 100));
+export const speedMult = (a, points, pct = 0) => {
+  const k = a.speedScaling || 0;
+  return speedCurve(points * k) * Math.max(SPEED_PCT_FLOOR, 1 + pct * k);
+};
+export const actionRate = (a, points, pct = 0) => (a.time ? speedMult(a, points, pct) / a.time : 0);
 
 // Attributes are never modified directly. Everything that changes one is an
 // effect { group, label, stat, kind: 'flat' | 'pct', v }.
 // group is 'enemies' (kill rewards), 'skills' (active skills), 'prestige'
 // (prestige shop), 'essence' (essence shop) or 'penalties' (attack penalties).
-// Each attribute = (base + sum of flat effects) x (1 + sum of pct effects).
+// Each attribute = (base + sum of flat effects) x (1 + sum of pct effects),
+// except speed (SPEED_STATS): its flat effects are points and its % effects
+// are kept apart (speedPct), both used by actionRate.
 const STATS = ['maxHp', 'damage', 'attackSpeed', 'magicPower', 'magicSpeed', 'maxMana', 'manaRegen',
   'armor', 'magicResist', 'block', 'blockShred', 'regenFlat', 'regenOutFlat', 'regenIn', 'regenOut', 'lifesteal'];
 const ZERO = Object.fromEntries(STATS.map((k) => [k, 0]));
@@ -938,7 +955,8 @@ function unit(base, active, extra = [], idleFlat = 0, lvl = 1) {
 
   const sum = (arr) => arr.reduce((a, x) => a + x.v, 0);
   const val = {};
-  for (const st of STATS) val[st] = favour(sum(flat[st]) * (1 + sum(pct[st])), lvl);
+  for (const st of STATS) val[st] = favour(sum(flat[st]) * (SPEED_STATS.includes(st) ? 1 : 1 + sum(pct[st])), lvl);
+  const speedPct = Object.fromEntries(SPEED_STATS.map((st) => [st, sum(pct[st])]));
   idleFlat = favour(idleFlat, lvl);
 
   const empowers = [];
@@ -959,7 +977,7 @@ function unit(base, active, extra = [], idleFlat = 0, lvl = 1) {
       if (!def) continue;
       const ks = KIND_STATS[kind];
       const power = val[ks.power];
-      const rate = actionRate(def, val[ks.speed]);
+      const rate = actionRate(def, val[ks.speed], speedPct[ks.speed]);
       if (rate <= 0) continue;
       actions.push({
         id, kind, def, name,
@@ -999,6 +1017,7 @@ function unit(base, active, extra = [], idleFlat = 0, lvl = 1) {
     // hp per second
     regenInHp: val.regenIn * val.maxHp + val.regenFlat,
     regenOutHp: val.regenOut * val.maxHp + val.regenFlat + val.regenOutFlat + idleFlat,
+    speedPct,
     parts: { flat, pct, lvl, idleFlat },
   };
 }
@@ -1171,9 +1190,9 @@ export function enemyUnit(e, t = null) {
   const extra = t === null ? [] : rushEffects(active, t);
   return unit({ ...ZERO, ...enemyBase(e) }, active, extra);
 }
-// Rush (skill part { attackSpeed, duration }): +attackSpeed at the start of a
-// fight, falling linearly to 0 over duration seconds. With speed scaling 1
-// that is attackSpeed x duration / 2 extra uses.
+// Rush (skill part { attackSpeed, duration }): +attackSpeed points at the
+// start of a fight, falling linearly to 0 over duration seconds (300 = 4x
+// uses at the start).
 export function rushEffects(active, t) {
   const out = [];
   for (const { id, L } of active) {

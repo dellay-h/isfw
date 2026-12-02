@@ -18,7 +18,9 @@
 //                         physical, spells magic
 //     base, scaling       hit = base + power x scaling
 //     pctMaxHp            + this fraction of the target's max hp on each hit
-//     time, speedScaling  uses per second = 1 / time + speed x speedScaling
+//     time, speedScaling  uses per second = speed multiplier / time; speed
+//                         (aspd for attacks, mag spd for spells) counts x
+//                         speedScaling (0 = none). See game.js actionRate
 //     hits                hits per use (default 1)
 //     cost                mana per use (waits until affordable)
 //     lifesteal           heals this fraction of the damage dealt
@@ -37,8 +39,9 @@
 //            at least "at" active skills with an attack, mods apply (negative
 //            bonuses, keys in data.js MODS). Each attack skill applies its own.
 //   slots:   extra skill slots (player)
-//   rush:    { attackSpeed, duration } +attackSpeed at the start of a fight,
-//            falling to 0 over duration seconds (player and enemies)
+//   rush:    { attackSpeed, duration } +attackSpeed points at the start of a
+//            fight (100 = 2x uses), falling to 0 over duration seconds
+//            (player and enemies)
 //   winHeal: heals this fraction of max hp after each win (player)
 //   aura:    { type, base, pctMaxHp } damage per second to the opponent during
 //            a fight = base + pctMaxHp x own max hp; type default magic
@@ -71,7 +74,7 @@ export const SKILLS = [
     id: 'S03', name: 'quick attack',
     levels: [
       { attack: { type: 'physical', base: 1.48, scaling: 0.6, time: 0.9, speedScaling: 1 }, attackPenalty: { at: 2, mods: { damage: -0.1, attackSpeed: -0.1 } } },
-      { mods: { attackSpeedFlat: 0.25 } },
+      { mods: { attackSpeedFlat: 25 } },
       { mods: { magicPowerFlat: 1 } },
     ],
   },
@@ -106,7 +109,7 @@ export const SKILLS = [
     id: 'S08', name: 'barbed tips',
     levels: [
       { onHit: { type: 'physical', base: 1, scaling: 0.25 } },
-      { mods: { attackSpeedFlat: 0.2 } },
+      { mods: { attackSpeedFlat: 20 } },
     ],
   },
   {
@@ -124,7 +127,7 @@ export const SKILLS = [
   {
     id: 'S12', name: 'quick casting',
     levels: [
-      { mods: { magicSpeedFlat: 0.1 } },
+      { mods: { magicSpeedFlat: 10 } },
       { mods: { manaRegenFlat: 0.5 } },
       { mods: { armorFlat: 10 } },
     ],
@@ -175,13 +178,13 @@ export const SKILLS = [
   {
     id: 'X05', name: 'improved fighting', special: true,
     levels: [
-      { mods: { damageFlat: 0.5, attackSpeedFlat: 0.2, hpFlat: 5 } },
+      { mods: { damageFlat: 0.5, attackSpeedFlat: 20, hpFlat: 5 } },
     ],
   },
   {
     id: 'S16', name: 'warrior\'s bundle',
     levels: [
-      { mods: { damageFlat: 0.5, hpFlat: 5, armorFlat: 10, attackSpeedFlat: 0.2 } },
+      { mods: { damageFlat: 0.5, hpFlat: 5, armorFlat: 10, attackSpeedFlat: 20 } },
       { mods: { damage: 0.1, maxHp: 0.1, attackSpeed: 0.1, armor: 0.1 } },
     ],
   },
@@ -194,7 +197,7 @@ export const SKILLS = [
   {
     id: 'M02', name: 'quick start',
     levels: [
-      { rush: { attackSpeed: 3, duration: 4 } },
+      { rush: { attackSpeed: 300, duration: 4 } },
     ],
   },
   {
@@ -231,8 +234,8 @@ export const SKILLS = [
   {
     id: 'S21', name: 'frenzy',
     levels: [
-      { rush: { attackSpeed: 1, duration: 4 } },
-      { rush: { attackSpeed: 0.5 } },
+      { rush: { attackSpeed: 100, duration: 4 } },
+      { rush: { attackSpeed: 50 } },
     ],
   },
   {

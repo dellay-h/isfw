@@ -27,7 +27,7 @@ const ATTR_DEFS = [
     key: a.key,
     label: a.key === 'regenFlat' ? 'regen (hp/s, negative = decay)' : a.label,
     path: `base.${a.key}`,
-    def: { damage: 1, attackSpeed: 0.1, magicPower: 1, magicSpeed: 0.1, maxMana: 20, manaRegen: 1, armor: 10, block: 1, blockShred: 1, regenFlat: 1, regenIn: 0.01, lifesteal: 0.25 }[a.key] ?? 1,
+    def: { damage: 1, attackSpeed: 10, magicPower: 1, magicSpeed: 10, maxMana: 20, manaRegen: 1, armor: 10, block: 1, blockShred: 1, regenFlat: 1, regenIn: 0.01, lifesteal: 0.25 }[a.key] ?? 1,
   })),
 ];
 const FIELDS = ['attrs', 'skills', 'rews', 'skrews'];
