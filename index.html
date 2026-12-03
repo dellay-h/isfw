@@ -15,12 +15,13 @@
       <a href="#dev/enemies" data-view="dev/enemies">dev/enemies</a>
       <a href="#dev/skills" data-view="dev/skills">dev/skills</a>
       <a href="#dev/shop" data-view="dev/shop">dev/shop</a>
+      <a href="#dev/tests" data-view="dev/tests">dev/tests</a>
       <a href="#dev/run" data-view="dev/run">dev/run</a>
     </nav>
     <span class="spacer"></span>
     <span id="speed-tag" class="warn" title="dev time speed (dev/run)" hidden></span>
     <span id="draft-tag" class="warn" title="enemies/skills/shop come from dev edits not committed to the dev branch yet" hidden>dev draft&nbsp;&nbsp;</span>
-    <span class="muted" id="version">v1.63</span>
+    <span class="muted" id="version">v1.64</span>
   </header>
 
   <main id="view-monitor">
@@ -163,6 +164,24 @@
       <div id="dp-status" class="dev-status"></div>
       <div id="dp-msg" class="dev-warn"></div>
       <div id="dp-list"></div>
+    </div>
+  </main>
+
+  <main id="view-dev-tests" class="dev-view" hidden>
+    <div class="dev-main">
+      <h2>tests <span id="dt-count" class="muted"></span></h2>
+      <div class="calc">a test emulates a player (equipped skills + enemies defeated) fighting one enemy with the game's rules, and compares the fight's time with its target</div>
+      <div class="controls">
+        <button id="dt-new">+ test</button>
+        <button id="dt-run-all">run all</button>
+        <button id="dt-expand" class="quiet">expand all</button>
+        <button id="dt-collapse" class="quiet">collapse all</button>
+        <span class="spacer"></span>
+        <span id="dt-summary"></span>
+      </div>
+      <div id="dt-status" class="dev-status"></div>
+      <div id="dt-msg" class="dev-warn"></div>
+      <div id="dt-list"></div>
     </div>
   </main>
 

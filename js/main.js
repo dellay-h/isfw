@@ -1144,7 +1144,7 @@ function tick() {
 // ---------- views (top band nav) ----------
 // The playable version (SITE.mode 'play') has no dev pages at all.
 const PLAY = SITE.mode === 'play';
-const VIEWS = PLAY ? { monitor: '#view-monitor' } : { monitor: '#view-monitor', 'dev/enemies': '#view-dev-enemies', 'dev/skills': '#view-dev-skills', 'dev/shop': '#view-dev-shop', 'dev/run': '#view-dev-run' };
+const VIEWS = PLAY ? { monitor: '#view-monitor' } : { monitor: '#view-monitor', 'dev/enemies': '#view-dev-enemies', 'dev/skills': '#view-dev-skills', 'dev/shop': '#view-dev-shop', 'dev/tests': '#view-dev-tests', 'dev/run': '#view-dev-run' };
 // Dev pages (dev.js and js/dev/*): loaded in the background once the monitor
 // runs, and never in the playable version. Until then a dev view shows
 // #view-dev-loading.

@@ -4,17 +4,19 @@
 // GitHub token. Signed in, edits are kept in this browser as drafts and go
 // to the dev branch only when "commit" is pressed; "release to playable"
 // moves the playable version (main) to the dev branch.
-import { ENEMIES, SKILLS, SHOP, POWER, FILES, DRAFT_KEYS, FILE_HASH, REMOTE, dataHash } from '../data.js';
-import { enemiesSource, skillsSource, shopSource, powerSource } from '../serialize.js';
+import { ENEMIES, SKILLS, SHOP, POWER, TESTS, FILES, DRAFT_KEYS, FILE_HASH, REMOTE, dataHash } from '../data.js';
+import { enemiesSource, skillsSource, shopSource, powerSource, testsSource } from '../serialize.js';
 import { SITE } from '../site.js';
 import * as GH from '../github.js';
 
 const clone = (x) => structuredClone(x);
 export const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-export const store = { enemies: clone(ENEMIES), skills: clone(SKILLS), shop: clone(SHOP), power: clone(POWER) };
-export const RUNNING = { enemies: ENEMIES, skills: SKILLS, shop: SHOP, power: POWER }; // what the game uses
-const SOURCE = { enemies: enemiesSource, skills: skillsSource, shop: shopSource, power: powerSource };
+export const store = { enemies: clone(ENEMIES), skills: clone(SKILLS), shop: clone(SHOP), power: clone(POWER), tests: clone(TESTS) };
+export const RUNNING = { enemies: ENEMIES, skills: SKILLS, shop: SHOP, power: POWER, tests: TESTS }; // what the game uses
+const SOURCE = { enemies: enemiesSource, skills: skillsSource, shop: shopSource, power: powerSource, tests: testsSource };
+// The files the game reads (tests.js is only for the dev pages).
+export const GAME_FILES = ['enemies', 'skills', 'shop', 'power'];
 
 export const SIGNED_IN = SITE.mode === 'dev' && !!GH.token.get();
 // Without a token (or the playable version): nothing can be edited.
@@ -26,6 +28,7 @@ export const status = {
   skills: { state: 'saved', at: null },
   shop: { state: 'saved', at: null },
   power: { state: 'saved', at: null },
+  tests: { state: 'saved', at: null },
 };
 
 // Dev version, signed in.
@@ -48,7 +51,10 @@ const disk = {
   skills: { data: FILE_HASH.skills, blob: REMOTE?.skills?.sha ?? null, committed: FILES.skills },
   shop: { data: FILE_HASH.shop, blob: REMOTE?.shop?.sha ?? null, committed: FILES.shop },
   power: { data: FILE_HASH.power, blob: REMOTE?.power?.sha ?? null, committed: FILES.power },
+  tests: { data: FILE_HASH.tests, blob: REMOTE?.tests?.sha ?? null, committed: FILES.tests },
 };
+// The data as committed on the dev branch (as far as this page knows).
+export const committed = (name) => disk[name].committed;
 const listeners = new Set();
 export const onChange = (fn) => listeners.add(fn);
 const notify = () => listeners.forEach((fn) => fn());
@@ -178,4 +184,4 @@ export function statusText(name) {
   return parts.join(' · ');
 }
 
-export const appliedToGame = () => Object.keys(store).every((n) => same(store[n], RUNNING[n]));
+export const appliedToGame = () => GAME_FILES.every((n) => same(store[n], RUNNING[n]));

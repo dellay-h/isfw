@@ -56,7 +56,7 @@ export async function blobSha(text) {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-export const FILE_PATHS = { enemies: 'js/enemies.js', skills: 'js/skills.js', shop: 'js/shop.js', power: 'js/power.js' };
+export const FILE_PATHS = { enemies: 'js/enemies.js', skills: 'js/skills.js', shop: 'js/shop.js', power: 'js/power.js', tests: 'js/tests.js' };
 
 // Latest enemies.js / skills.js / shop.js on the dev branch, so the dev version never
 // waits for the site to redeploy after a commit.
@@ -65,11 +65,18 @@ export async function loadRemote() {
   const head = ref.object.sha;
   const out = { head };
   for (const [name, path] of Object.entries(FILE_PATHS)) {
-    const text = await api(`/contents/${path}?ref=${head}`, { raw: true });
+    let text;
+    try {
+      text = await api(`/contents/${path}?ref=${head}`, { raw: true });
+    } catch (err) {
+      // tests.js is optional (older dev branches have none): no tests yet
+      if (name === 'tests' && err.status === 404) { out.tests = { text: '', data: [], sha: null }; continue; }
+      throw err;
+    }
     const url = URL.createObjectURL(new Blob([text], { type: 'text/javascript' }));
     try {
       const m = await import(url);
-      out[name] = { text, data: m.ENEMIES || m.SKILLS || m.SHOP || m.POWER, sha: await blobSha(text) };
+      out[name] = { text, data: m.ENEMIES || m.SKILLS || m.SHOP || m.POWER || m.TESTS, sha: await blobSha(text) };
     } finally {
       URL.revokeObjectURL(url);
     }

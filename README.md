@@ -55,9 +55,10 @@ before editing the files by hand.
 - `js/skills.js` – skills (written by dev/skills), shared by the player and enemies: S.. skills, X.. specials
 - `js/shop.js` – prestige (P..) and essence (N..) shop items, retired ones included (written by dev/shop)
 - `js/power.js` – tier power levels and enemy profiles (written by dev/enemies)
+- `js/tests.js` – dev tests (written by dev/tests); only the dev pages read it
 - `js/game.js` – state, save/load, units, combat simulation (no DOM)
 - `js/main.js` – game loop, monitor rendering, input, view switching
-- `js/dev.js`, `js/dev/*.js` – dev screens (shared store, enemy page, skill page, shop page, run page); loaded in the background after the monitor starts, never in the playable version
+- `js/dev.js`, `js/dev/*.js` – dev screens (shared store, enemy page, skill page, shop page, tests page, run page); loaded in the background after the monitor starts, never in the playable version
 - `js/serialize.js` – writes `enemies.js` / `skills.js` / `shop.js` / `power.js` source
 - `design/` – design notes: archetype ideas, skill ideas
 - `js/site.js` – which version this copy is (dev; the playable copy gets its own) and browser storage names
@@ -114,6 +115,19 @@ shown), attribute bonuses per level, and other effects (skill slots, start
 kills, max kills growth per rank, minimum max kills per rank, required item,
 unlocks essence, free skills, auto-equip, skill loadout slots). Changing an id updates the items
 that require it. Prefer retiring to deleting an item players may own.
+
+### dev/tests
+Tests: an emulated player (equipped skills, and how many of each enemy it has
+defeated; skill levels come from those kills) fights one enemy with the
+game's own rules (game.js runTest: a fresh save, full hp, no shop items,
+player level 0). Each test has a target time; a win within ±10% of it
+passes, a win outside it is "slow" / "fast", a loss or timeout fails.
+Tests run when you click "run" or "run all", and once by themselves
+whenever the dev page sees a new patch they have not run on: the patch mark
+is the game version + a hash of the committed game data, so a new version
+or a commit of enemies / skills / shop / power is a new patch. "run" uses
+your uncommitted edits if you have any. Tests are committed like the other
+data (tests.js); results (time, outcome, patch, when) stay in this browser.
 
 ## Rules (v0.33)
 

@@ -217,3 +217,23 @@ export function enemiesSource(enemies) {
 export function skillsSource(skills) {
   return `${SKILLS_HEADER}export const SKILLS = [\n${skills.map(skillText).join('\n')}\n];\n`;
 }
+
+const TESTS_HEADER = `// Dev tests: player emulations against one enemy each. Written by the
+// dev/tests screen on every edit, but can also be edited by hand.
+//
+//   id, name
+//   enemy     enemy id the emulated player fights
+//   target    seconds the fight is expected to take
+//   slots     [skill id] equipped skills (their levels come from the kills;
+//             specials learned from the kills are active too)
+//   kills     { enemy id: n } enemies defeated (n kills each)
+//
+// The emulated player is a fresh save with these kills: no prestige or
+// essence shop items, player level 0, full hp. Results (time, outcome, the
+// patch they ran on) stay in the browser, never in this file.
+`;
+const TESTS_ORDER = ['id', 'name', 'enemy', 'target', 'slots', 'kills'];
+
+export function testsSource(items) {
+  return `${TESTS_HEADER}export const TESTS = [\n${items.map((x) => `  ${lit(x, TESTS_ORDER)},`).join('\n')}\n];\n`;
+}

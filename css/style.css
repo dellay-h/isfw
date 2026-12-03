@@ -240,7 +240,7 @@ main[hidden], .dev-view[hidden] { display: none; }
 
 /* ---------- dev screen ---------- */
 .dev-view { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; max-width: 1400px; }
-#view-dev-skills, #view-dev-shop { grid-template-columns: minmax(0, 1000px); }
+#view-dev-skills, #view-dev-shop, #view-dev-tests { grid-template-columns: minmax(0, 1000px); }
 h3.dp-shop { font-size: inherit; font-weight: normal; margin: 12px 0 4px; color: var(--fg); }
 h3.dp-shop:first-child { margin-top: 0; }
 details.en.retired > summary { color: var(--muted); }

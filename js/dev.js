@@ -9,6 +9,7 @@ import {
 import { initEnemies, renderEnemies } from './dev/enemies.js';
 import { initSkills, renderSkills } from './dev/skills.js';
 import { initShop, renderShop } from './dev/shop.js';
+import { initTests, renderTests, autoRun } from './dev/tests.js';
 import { initRun, showRun } from './dev/run.js';
 import { confirmed } from './dev/ui.js';
 
@@ -88,7 +89,7 @@ function renderBar() {
 // re-render. Expand/collapse and the preview panel keep working.
 function lockEditing() {
   const lock = () => {
-    for (const el of document.querySelectorAll('.dev-main input, .dev-main select, .dev-main textarea, .dev-main button[data-act], #de-new, #ds-new, #de-apply, #ds-apply, #dp-new, #dp-new-ess, #dp-apply')) el.disabled = true;
+    for (const el of document.querySelectorAll('.dev-main input, .dev-main select, .dev-main textarea, .dev-main button[data-act], #de-new, #ds-new, #de-apply, #ds-apply, #dp-new, #dp-new-ess, #dp-apply, #dt-new')) el.disabled = true;
   };
   for (const root of document.querySelectorAll('.dev-main')) new MutationObserver(lock).observe(root, { childList: true, subtree: true });
   lock();
@@ -99,6 +100,7 @@ export function showDev(view) {
   if (view === 'dev/enemies') renderEnemies();
   else if (view === 'dev/skills') renderSkills();
   else if (view === 'dev/shop') renderShop();
+  else if (view === 'dev/tests') renderTests();
   showRun(view === 'dev/run');
   renderBanner();
   renderBar();
@@ -109,6 +111,7 @@ export function initDev({ getState, save, getSpeed, setSpeed } = {}) {
   initRun({ getState, save, getSpeed, setSpeed }); // edits the game save, not the data files: never read-only
   initSkills();
   initShop();
+  initTests();
   if (READONLY) lockEditing();
   buildBar();
   for (const id of ['#de-apply', '#ds-apply', '#dp-apply']) {
@@ -117,4 +120,6 @@ export function initDev({ getState, save, getSpeed, setSpeed } = {}) {
   // A commit or check finished: refresh the visible page.
   onChange(() => { if (current) showDev(current); });
   initStore();
+  // a new patch (game version or committed data) since the tests last ran: run them all once
+  autoRun();
 }

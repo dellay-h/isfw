@@ -1351,6 +1351,11 @@ export function bossLock(s, e) {
 
 export function startFight(s, id) {
   if (s.fight || !canFight(s, id)) return false;
+  beginFight(s, id);
+  return true;
+}
+// Starts a fight with no checks (startFight checks; dev tests skip them).
+function beginFight(s, id) {
   const u = enemyUnit(enemyDef(id));
   s.mana = 0; // every fight starts with empty mana
   s.retry = null;
@@ -1371,7 +1376,38 @@ export function startFight(s, id) {
     eBlock: u.block,                  // enemy's current block (for display)
     elapsed: 0,
   };
-  return true;
+}
+
+// ---------- dev tests (tests.js, dev/tests) ----------
+// Runs one test: a fresh save with the test's kills and equipped skills
+// (levels from the kills; learned specials active too), full hp, fights its
+// enemy with the game's own rules until someone wins or maxTime passes.
+// Uses whatever content is current (withContent). Deterministic.
+export const TEST_TICK = 0.05; // seconds per step, as the game's tick at speed 1
+export function runTest(t, { maxTime = 600, dt = TEST_TICK } = {}) {
+  const e = enemyDef(t.enemy);
+  if (!e) return { error: `unknown enemy ${t.enemy || '(none)'}` };
+  const s = newState();
+  for (const [id, n] of Object.entries(t.kills || {})) if (enemyDef(id)) s.kills[id] = Math.max(0, Math.floor(n || 0));
+  s.slots = [...(t.slots || [])];
+  s.repeat = false;
+  const levels = Object.fromEntries(s.slots.map((id) => [id, skillDef(id) ? skillLevel(s, id) : 0]));
+  const d = derived(s);
+  syncHp(s, d);
+  s.hp = d.maxHp;
+  const before = s.kills[e.id] || 0;
+  beginFight(s, e.id);
+  const f = s.fight;
+  const eMax = enemyUnit(e).maxHp;
+  while (s.fight && f.elapsed < maxTime) step(s, dt);
+  const outcome = (s.kills[e.id] || 0) > before ? 'win' : s.fight ? 'timeout' : 'loss';
+  return {
+    outcome,
+    time: f.elapsed,
+    hp: Math.max(0, s.hp), maxHp: d.maxHp,
+    enemyHp: Math.max(0, f.eHp), enemyMaxHp: eMax,
+    levels,
+  };
 }
 
 export function stopFight(s) {
