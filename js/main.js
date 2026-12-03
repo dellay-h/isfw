@@ -691,7 +691,11 @@ function render() {
   const mhp = `hp ${fmt(Math.max(0, s.hp), 0)}/${fmt(d.maxHp, 0)}${s.fight ? ` <span class="m-wide">· ${s.fight.enemyId}</span>` : s.retry ? ' <span class="m-wide">· regen</span>' : ''}`;
   if ($('#m-hp').innerHTML !== mhp) $('#m-hp').innerHTML = mhp;
   $('#p-hpbar').innerHTML = bar(s.hp, d.maxHp);
-  $('#p-dmg').textContent = fmt(d.damage, 3);
+  // like aspd: % bonuses in grey before the total, e.g. "5 −10% 4.5"
+  const dmgPct = sumV(d.parts.pct.damage);
+  $('#p-dmg').innerHTML = dmgPct
+    ? `<span class="muted">${fmt(sumV(d.parts.flat.damage), 2).replace(/\.?0+$/, '')} ${dmgPct > 0 ? '+' : ''}${fmt(dmgPct * 100, 0)}%</span> ${fmt(d.damage, 3)}`
+    : fmt(d.damage, 3);
   $('#p-aspd').innerHTML = speedText(d.attackSpeed, d.speedPct.attackSpeed);
   $('#p-mpow').textContent = fmt(d.magicPower, 3);
   $('#p-mspd').innerHTML = speedText(d.magicSpeed, d.speedPct.magicSpeed);
