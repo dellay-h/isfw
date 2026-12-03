@@ -16,7 +16,11 @@
 //                         the lifesteal attribute heals from it) or 'magic'
 //                         (ignores armor and block). Default: attacks
 //                         physical, spells magic
-//     base, scaling       hit = base + power x scaling
+//     base, scaling       hit = base x power multiplier: power (dmg for
+//                         attacks, mag pwr for spells) counts x scaling
+//                         (0 = none); +100 points = 2x, -100 = half, %
+//                         bonuses on top. Enemies: base x tier x rank too.
+//                         See game.js actionHit
 //     pctMaxHp            + this fraction of the target's max hp on each hit
 //     time, speedScaling  uses per second = speed multiplier / time; speed
 //                         (aspd for attacks, mag spd for spells) counts x
@@ -25,14 +29,16 @@
 //     cost                mana per use (waits until affordable)
 //     lifesteal           heals this fraction of the damage dealt
 //     dot: { pctMaxHp, pctScaling, base, scaling, duration }   damage over time
-//          per stack per second = (pctMaxHp + power x pctScaling) x target max hp
-//          + base + power x scaling
-//     shield: { base, scaling, duration, type }    temporary hp, absorbs first;
+//          per stack per second = pctMaxHp x target max hp + base, each x
+//          the power multiplier (pctScaling / scaling: share of power)
+//     shield: { base, scaling, duration, type }    temporary hp (base x power
+//                         multiplier, like hit), absorbs first;
 //                         type 'physical' or 'magic': only absorbs that type
-//     heal: { pctMaxHp, base, scaling }            heals the user
+//     heal: { pctMaxHp, base, scaling }            heals the user (pctMaxHp x
+//                         own max hp + base x power multiplier)
 //     countdown           shows a countdown in the process panel
-//   onHit:   { type, base, scaling } extra damage on each attack hit (scaling x
-//            damage); type default physical
+//   onHit:   { type, base, scaling } extra damage on each attack hit (base x
+//            dmg multiplier, share scaling); type default physical
 //   empower: { mult, cooldown, armorPen } next attack deals +mult x damage
 //   mods:    attribute bonuses (keys in data.js MODS)
 //   attackPenalty: { at, mods } (player, attack skills) once the player has
@@ -57,8 +63,8 @@ export const SKILLS = [
   {
     id: 'S11', name: 'brute force',
     levels: [
-      { mods: { damageFlat: 1 } },
-      { mods: { damageFlat: 0.5, damage: 0.05 } },
+      { mods: { damageFlat: 50 } },
+      { mods: { damageFlat: 25, damage: 0.05 } },
       { mods: { damage: 0.1 } },
     ],
   },
@@ -73,9 +79,9 @@ export const SKILLS = [
   {
     id: 'S03', name: 'quick attack',
     levels: [
-      { attack: { type: 'physical', base: 1.48, scaling: 0.6, time: 0.9, speedScaling: 1 }, attackPenalty: { at: 2, mods: { damage: -0.1, attackSpeed: -0.1 } } },
+      { attack: { type: 'physical', base: 1.48, scaling: 0.81, time: 0.9, speedScaling: 1 }, attackPenalty: { at: 2, mods: { damage: -0.1, attackSpeed: -0.1 } } },
       { mods: { attackSpeedFlat: 25 } },
-      { mods: { magicPowerFlat: 1 } },
+      { mods: { magicPowerFlat: 50 } },
     ],
   },
   {
@@ -108,14 +114,14 @@ export const SKILLS = [
   {
     id: 'S08', name: 'barbed tips',
     levels: [
-      { onHit: { type: 'physical', base: 1, scaling: 0.25 } },
+      { onHit: { type: 'physical', base: 1, scaling: 0.5 } },
       { mods: { attackSpeedFlat: 20 } },
     ],
   },
   {
     id: 'S09', name: 'arcane shield',
     levels: [
-      { spell: { type: 'magic', time: 6, speedScaling: 1, cost: 8, shield: { base: 15, scaling: 5, duration: 8 } }, mods: { manaFlat: 10 } },
+      { spell: { type: 'magic', time: 6, speedScaling: 1, cost: 8, shield: { base: 15, scaling: 0.67, duration: 8 } }, mods: { manaFlat: 10 } },
     ],
   },
   {
@@ -135,14 +141,14 @@ export const SKILLS = [
   {
     id: 'S13', name: 'magic bolt',
     levels: [
-      { spell: { type: 'magic', base: 1, scaling: 1, time: 2.5, speedScaling: 1 } },
+      { spell: { type: 'magic', base: 1, scaling: 2, time: 2.5, speedScaling: 1 } },
       { spell: { base: 1 } },
     ],
   },
   {
     id: 'S14', name: 'fireball',
     levels: [
-      { spell: { type: 'magic', base: 10, scaling: 5, time: 15, speedScaling: 1, cost: 10, countdown: true }, mods: { manaFlat: 10 } },
+      { spell: { type: 'magic', base: 10, scaling: 1, time: 15, speedScaling: 1, cost: 10, countdown: true }, mods: { manaFlat: 10 } },
     ],
   },
   {
@@ -178,20 +184,20 @@ export const SKILLS = [
   {
     id: 'X05', name: 'improved fighting', special: true,
     levels: [
-      { mods: { damageFlat: 0.5, attackSpeedFlat: 20, hpFlat: 5 } },
+      { mods: { damageFlat: 25, attackSpeedFlat: 20, hpFlat: 5 } },
     ],
   },
   {
     id: 'S16', name: 'warrior\'s bundle',
     levels: [
-      { mods: { damageFlat: 0.5, hpFlat: 5, armorFlat: 10, attackSpeedFlat: 20 } },
+      { mods: { damageFlat: 25, hpFlat: 5, armorFlat: 10, attackSpeedFlat: 20 } },
       { mods: { damage: 0.1, maxHp: 0.1, attackSpeed: 0.1, armor: 0.1 } },
     ],
   },
   {
     id: 'M01', name: 'explosion',
     levels: [
-      { attack: { type: 'physical', base: 0, scaling: 10, time: 7, speedScaling: 0 } },
+      { attack: { type: 'physical', base: 25, scaling: 1, time: 7, speedScaling: 0 } },
     ],
   },
   {
@@ -203,14 +209,14 @@ export const SKILLS = [
   {
     id: 'M03', name: 'basic attack',
     levels: [
-      { attack: { type: 'physical', scaling: 1, time: 1.6, speedScaling: 1 } },
+      { attack: { type: 'physical', base: 2.5, scaling: 1, time: 1.6, speedScaling: 1 } },
     ],
   },
   {
     id: 'S17', name: 'heavy attack',
     levels: [
-      { attack: { type: 'physical', base: 6.6, scaling: 2, time: 2.5, speedScaling: 0.5 }, attackPenalty: { at: 2, mods: { damage: -0.1, attackSpeed: -0.1 } } },
-      { mods: { damageFlat: 1 } },
+      { attack: { type: 'physical', base: 6.6, scaling: 0.61, time: 2.5, speedScaling: 0.5 }, attackPenalty: { at: 2, mods: { damage: -0.1, attackSpeed: -0.1 } } },
+      { mods: { damageFlat: 50 } },
     ],
   },
   {
@@ -228,7 +234,7 @@ export const SKILLS = [
   {
     id: 'S20', name: 'fire bolt',
     levels: [
-      { spell: { type: 'magic', base: 4, scaling: 1, time: 1.5, speedScaling: 1, cost: 2 } },
+      { spell: { type: 'magic', base: 4, scaling: 0.5, time: 1.5, speedScaling: 1, cost: 2 } },
     ],
   },
   {
@@ -248,19 +254,19 @@ export const SKILLS = [
   {
     id: 'M06', name: 'fyndhorn barrier',
     levels: [
-      { spell: { type: 'magic', time: 6, speedScaling: 0, shield: { base: 40, duration: 6, type: 'physical' } } },
+      { spell: { type: 'magic', time: 6, speedScaling: 0, shield: { base: 5.674, duration: 6, type: 'physical' } } },
     ],
   },
   {
     id: 'M04', name: 'paladin smite',
     levels: [
-      { attack: { type: 'magic', scaling: 3, time: 4 } },
+      { attack: { type: 'magic', base: 7.5, scaling: 1, time: 4 } },
     ],
   },
   {
     id: 'M05', name: 'basic magic attack',
     levels: [
-      { spell: { type: 'magic', scaling: 1, time: 2, speedScaling: 1, cost: 5 } },
+      { spell: { type: 'magic', base: 2.5, scaling: 1, time: 2, speedScaling: 1, cost: 5 } },
     ],
   },
 ];

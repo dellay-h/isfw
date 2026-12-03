@@ -30,7 +30,8 @@ function attrRows(i, path, obj, kind) {
       <td>${select(`data-i="${i}" data-p="${path}" data-t="pw-key" data-k="${esc(k)}"`, ATTRS.filter((a) => a.key === k || !(a.key in obj)).map((a) => [a.key, a.label]).concat(LABEL[k] ? [] : [[k, `${k} (unknown)`]]), k)}</td>
       <td>${kind === 'mult' ? '×' : kind === 'add' ? '+' : ''} ${numInput(i, `${path}.${k}`, v)}</td>
       <td>${xBtn('pw-del', `data-i="${i}" data-p="${path}.${k}"`)}</td></tr>`).join('');
-  const left = ATTRS.filter((a) => !(a.key in (obj || {})));
+  // a tier's base has no dmg / mag pwr: its multiple scales the enemies' action bases instead
+  const left = ATTRS.filter((a) => !(a.key in (obj || {})) && !(kind === 'base' && G.POWER_STATS.includes(a.key)));
   return `<table class="dev-table">${rows}</table>
     ${left.length ? `<div class="addrow">${select(`data-act="pw-add" data-i="${i}" data-p="${path}" data-kind="${kind}"`, [['', '+ attribute'], ...left.map((a) => [a.key, a.label])], '')}</div>` : ''}`;
 }
@@ -41,7 +42,7 @@ function tierBlock(x, i) {
   const ref = x.tier === G.TIER_REF;
   const computed = G.withContent({ enemies: store.enemies, skills: store.skills, power: store.power }, () => G.tierPower(x.tier))?.base || {};
   const body = `<div class="ident"><label>tier</label>${numInput(i, 'tier', x.tier, { int: true, cls: 'w-id' })}
-      <span class="calc">base attributes of the enemies of this tier that have a profile (${n} now)${ref ? ' · every other tier is these × its multiple' : ''}</span>
+      <span class="calc">base attributes of the enemies of this tier that have a profile (${n} now)${ref ? ' · every other tier is these × its multiple' : ` · its multiple also multiplies the base of every action (hits, shields...) of its enemies`}</span>
       <span class="spacer"></span>${ref ? '' : btn('delete', 'tier-del', `data-i="${i}"`, 'quiet')}</div>
     ${ref || x.mult === undefined
       ? attrRows(i, 'base', x.base, 'base')
@@ -72,7 +73,7 @@ function profileBlock(x, i) {
   const u = users(x.id);
   const body = `<div class="ident"><label>id</label>${textInput(i, 'id', x.id, 'w-name')}<label>name</label>${textInput(i, 'name', x.name, 'w-name')}
       <span class="spacer"></span>${btn('delete', 'prof-del', `data-i="${i}"`, 'quiet')}</div>
-    <div class="calc">used by ${u.length ? u.map((e) => `${e.id} ${esc(e.name)}`).join(', ') : 'no enemy'} · attribute = tier base × multiplier + added</div>
+    <div class="calc">used by ${u.length ? u.map((e) => `${e.id} ${esc(e.name)}`).join(', ') : 'no enemy'} · attribute = tier base × multiplier + added · dmg / mag pwr: multiplier = % on hits (×2 = +100%), added = points</div>
     <div class="act"><div class="ident"><b>multipliers</b> <span class="muted">(others ×1)</span></div>${attrRows(i, 'mult', x.mult, 'mult')}</div>
     <div class="act"><div class="ident"><b>added</b> <span class="muted">(flat, after multiplying)</span></div>${attrRows(i, 'add', x.add, 'add')}</div>
     <div class="act"><div class="ident"><b>skills</b> <span class="muted">(every enemy with this profile has them, besides its own)</span></div>${skillRows(x, i)}</div>`;
@@ -190,7 +191,7 @@ function onAction(el) {
       // the first tier is the reference (its own attributes); later tiers:
       // a multiple of it, starting at 5x the previous tier's multiple
       const t = top < G.TIER_REF
-        ? { kind: 'tier', tier: G.TIER_REF, base: { maxHp: 20, damage: 2.5 } }
+        ? { kind: 'tier', tier: G.TIER_REF, base: { maxHp: 20 } }
         : { kind: 'tier', tier: top + 1, mult: (last?.mult || 1) * 5 };
       P().push(t);
       open.add('pw:tiers'); open.add(`pw:tier:${t.tier}`); saveOpen();

@@ -897,7 +897,6 @@ export const KIND_STATS = {
   attack: { power: 'damage', speed: 'attackSpeed' },
   spell: { power: 'magicPower', speed: 'magicSpeed' },
 };
-export const actionHit = (a, power) => (a.base || 0) + power * (a.scaling || 0);
 // Speed (attack speed for attacks, cast speed for spells) multiplies an
 // action's uses per second; time divides everything:
 //   uses per second = speedCurve(points x k) x (1 + pct x k) / time
@@ -914,14 +913,26 @@ export const speedMult = (a, points, pct = 0) => {
   return speedCurve(points * k) * Math.max(SPEED_PCT_FLOOR, 1 + pct * k);
 };
 export const actionRate = (a, points, pct = 0) => (a.time ? speedMult(a, points, pct) / a.time : 0);
+// Power (damage for attacks and on-hits, magic power for spells) multiplies
+// an action's base the same way speed multiplies its uses:
+//   hit = base x scale x speedCurve(points x k) x (1 + pct x k)
+// k = the action's scaling (share of the power bonus it gets, 0 = none);
+// burns, shields and heals work the same way. scale: 1 for the player; for
+// enemies the tier multiple x the rank bonus (enemyScale), so every base of
+// an enemy's actions grows with its tier.
+export const POWER_STATS = ['damage', 'magicPower'];
+// Stats kept as points + a separate % (the rest: (flat) x (1 + pct)).
+export const MULT_STATS = [...SPEED_STATS, ...POWER_STATS];
+export const powerMult = (k, points, pct = 0) => speedCurve(points * k) * Math.max(SPEED_PCT_FLOOR, 1 + pct * k);
+export const actionHit = (a, points = 0, pct = 0, scale = 1) => (a.base || 0) * scale * powerMult(a.scaling || 0, points, pct);
 
 // Attributes are never modified directly. Everything that changes one is an
 // effect { group, label, stat, kind: 'flat' | 'pct', v }.
 // group is 'enemies' (kill rewards), 'skills' (active skills), 'prestige'
 // (prestige shop), 'essence' (essence shop) or 'penalties' (attack penalties).
 // Each attribute = (base + sum of flat effects) x (1 + sum of pct effects),
-// except speed (SPEED_STATS): its flat effects are points and its % effects
-// are kept apart (speedPct), both used by actionRate.
+// except speed and power (MULT_STATS): their flat effects are points and
+// their % effects are kept apart (statPct), used by actionRate / actionHit.
 const STATS = ['maxHp', 'damage', 'attackSpeed', 'magicPower', 'magicSpeed', 'maxMana', 'manaRegen',
   'armor', 'magicResist', 'block', 'blockShred', 'regenFlat', 'regenOutFlat', 'regenIn', 'regenOut', 'lifesteal'];
 const ZERO = Object.fromEntries(STATS.map((k) => [k, 0]));
@@ -942,8 +953,9 @@ const modEffects = (label, mods) => Object.entries(mods || {}).flatMap(([k, v]) 
 // base: attribute values; active: [{ id, L }] merged level data of each active
 // skill; extra: other effects (kill rewards).
 // lvl: final bonus factor on every attribute (player level), in the unit's
-// favour (see favour()).
-function unit(base, active, extra = [], idleFlat = 0, lvl = 1) {
+// favour (see favour()). scale: multiplies the base of every action (enemies:
+// enemyScale; player: 1).
+function unit(base, active, extra = [], idleFlat = 0, lvl = 1, scale = 1) {
   const flat = {}, pct = {};
   for (const st of STATS) {
     flat[st] = [{ label: 'base', v: base[st] || 0 }];
@@ -955,8 +967,9 @@ function unit(base, active, extra = [], idleFlat = 0, lvl = 1) {
 
   const sum = (arr) => arr.reduce((a, x) => a + x.v, 0);
   const val = {};
-  for (const st of STATS) val[st] = favour(sum(flat[st]) * (SPEED_STATS.includes(st) ? 1 : 1 + sum(pct[st])), lvl);
-  const speedPct = Object.fromEntries(SPEED_STATS.map((st) => [st, sum(pct[st])]));
+  for (const st of STATS) val[st] = favour(sum(flat[st]) * (MULT_STATS.includes(st) ? 1 : 1 + sum(pct[st])), lvl);
+  const statPct = Object.fromEntries(MULT_STATS.map((st) => [st, sum(pct[st])]));
+  const hitOf = (def, st) => actionHit(def, val[st], statPct[st], scale);
   idleFlat = favour(idleFlat, lvl);
 
   const empowers = [];
@@ -971,19 +984,18 @@ function unit(base, active, extra = [], idleFlat = 0, lvl = 1) {
     if (L.empower) {
       empowers.push({ id, mult: L.empower.mult || 0, cooldown: L.empower.cooldown || 0, armorPen: L.empower.armorPen || 0 });
     }
-    if (L.onHit) onHits.push({ id, dmg: actionHit(L.onHit, val.damage), type: damageType(L.onHit, 'onHit') });
+    if (L.onHit) onHits.push({ id, dmg: hitOf(L.onHit, 'damage'), type: damageType(L.onHit, 'onHit') });
     for (const kind of ['attack', 'spell']) {
       const def = L[kind];
       if (!def) continue;
       const ks = KIND_STATS[kind];
-      const power = val[ks.power];
-      const rate = actionRate(def, val[ks.speed], speedPct[ks.speed]);
+      const rate = actionRate(def, val[ks.speed], statPct[ks.speed]);
       if (rate <= 0) continue;
       actions.push({
         id, kind, def, name,
         type: damageType(def, kind),
         key: `${id}:${kind}`,
-        hit: actionHit(def, power),
+        hit: hitOf(def, ks.power),
         // + % of the target's max hp on each hit (pctMaxHp; 0.1 = 10%)
         pct: def.pctMaxHp || 0,
         hits: def.hits || 1,
@@ -994,11 +1006,12 @@ function unit(base, active, extra = [], idleFlat = 0, lvl = 1) {
         // attribute is added on physical damage when it hits (use())
         lifesteal: def.lifesteal || 0,
         countdown: !!def.countdown,
-        // % of target max hp per second = pctMaxHp + power x pctScaling; plus a flat base + power x scaling
-        dot: def.dot ? { pct: (def.dot.pctMaxHp || 0) + power * (def.dot.pctScaling || 0), dps: actionHit(def.dot, power), duration: def.dot.duration || 0 } : null,
+        // % of target max hp per second = pctMaxHp x power multiplier (share
+        // pctScaling); plus base x power multiplier (share scaling)
+        dot: def.dot ? { pct: (def.dot.pctMaxHp || 0) * powerMult(def.dot.pctScaling || 0, val[ks.power], statPct[ks.power]), dps: hitOf(def.dot, ks.power), duration: def.dot.duration || 0 } : null,
         // shield.type: only absorbs that damage type (default: all)
-        shield: def.shield ? { amount: actionHit(def.shield, power), duration: def.shield.duration || 0, type: DAMAGE_TYPES.includes(def.shield.type) ? def.shield.type : null } : null,
-        heal: def.heal ? (def.heal.pctMaxHp || 0) * val.maxHp + actionHit(def.heal, power) : 0,
+        shield: def.shield ? { amount: hitOf(def.shield, ks.power), duration: def.shield.duration || 0, type: DAMAGE_TYPES.includes(def.shield.type) ? def.shield.type : null } : null,
+        heal: def.heal ? (def.heal.pctMaxHp || 0) * val.maxHp + hitOf(def.heal, ks.power) : 0,
       });
     }
   }
@@ -1017,7 +1030,9 @@ function unit(base, active, extra = [], idleFlat = 0, lvl = 1) {
     // hp per second
     regenInHp: val.regenIn * val.maxHp + val.regenFlat,
     regenOutHp: val.regenOut * val.maxHp + val.regenFlat + val.regenOutFlat + idleFlat,
-    speedPct,
+    statPct,
+    speedPct: statPct,
+    powerScale: scale,
     parts: { flat, pct, lvl, idleFlat },
   };
 }
@@ -1157,20 +1172,37 @@ export function enemySkills(e) {
   for (const u of p?.skills || []) if (!out.some((x) => x.skill === u.skill)) out.push({ ...u, fromProfile: true });
   return out;
 }
+// What multiplies the base of every action of an enemy: its tier's multiple
+// of tier 1 (only with a profile; tier 1 = 1) x its rank bonus.
+export function enemyScale(e) {
+  const rb = favour(1, 1 + rankBonus(e));
+  if (!e.profile) return rb;
+  const t = tierPower(tierAbs(e));
+  return (t && t.tier !== TIER_REF && t.mult !== undefined ? t.mult : 1) * rb;
+}
+// A profile's damage / magic power mult, as a % effect (x2 = +100%).
+function profilePctEffects(e) {
+  const p = e.profile ? profileDef(e.profile) : null;
+  if (!p) return [];
+  return POWER_STATS.map((st) => ({ group: 'profile', label: `profile ${p.name}`, stat: st, kind: 'pct', v: (p.mult?.[st] ?? 1) - 1 })).filter((x) => x.v);
+}
 // An enemy's base attributes. With a profile: tier power x profile mult +
 // profile add, then the rank bonus, then its own base (extra, specific to
 // this enemy) on top. Without one: its own base, with the rank bonus.
+// Damage and magic power are points (profile add + own base): the tier and
+// rank come in through enemyScale, the profile mult as a % (profilePctEffects).
 export function enemyBase(e) {
   const own = e.base || {};
   const rb = 1 + rankBonus(e);
   const out = {};
   if (!e.profile) {
-    for (const [k, v] of Object.entries(own)) out[k] = Number(favour(v || 0, rb).toPrecision(12));
+    for (const [k, v] of Object.entries(own)) out[k] = Number((POWER_STATS.includes(k) ? v || 0 : favour(v || 0, rb)).toPrecision(12));
     return out;
   }
   const tb = tierPower(tierAbs(e))?.base || {};
   const p = profileDef(e.profile) || {};
   for (const k of new Set([...Object.keys(tb), ...Object.keys(p.add || {}), ...Object.keys(own)])) {
+    if (POWER_STATS.includes(k)) { out[k] = Number(((p.add?.[k] || 0) + (own[k] || 0)).toPrecision(12)); continue; }
     const v = favour((tb[k] || 0) * (p.mult?.[k] ?? 1) + (p.add?.[k] || 0), rb) + (own[k] || 0);
     out[k] = Number(v.toPrecision(12));
   }
@@ -1188,7 +1220,7 @@ export function enemyUnit(e, t = null) {
     if (k) active.push({ id: k.id, L: mergeLevels(k.levels, Math.min(u.level || 1, k.levels.length)) });
   }
   const extra = t === null ? [] : rushEffects(active, t);
-  return unit({ ...ZERO, ...enemyBase(e) }, active, extra);
+  return unit({ ...ZERO, ...enemyBase(e) }, active, [...profilePctEffects(e), ...extra], 0, 1, enemyScale(e));
 }
 // Rush (skill part { attackSpeed, duration }): +attackSpeed points at the
 // start of a fight, falling linearly to 0 over duration seconds (300 = 4x

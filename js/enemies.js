@@ -8,7 +8,9 @@
 //   profile       optional: enemy profile id (power.js). With a profile its
 //                 attributes are its tier's power level x the profile x its
 //                 rank bonus, plus base as extra on top; without one, base
-//                 is all it has (with the rank bonus)
+//                 is all it has (with the rank bonus). Damage and magic
+//                 power are points (+100 = 2x hits) on top of its actions'
+//                 bases x tier x rank (game.js enemyScale)
 //   limit         maximum number of kills
 //   unlockCost    optional: prestige points to unlock it (locked until paid;
 //                 stays unlocked through prestiges)
@@ -34,7 +36,7 @@ export const ENEMIES = [
   },
   {
     id: 'E014', name: 'squire', tier: 2, rank: 'challenge', limit: 1,
-    base: { maxHp: 50, block: 5, damage: 3, attackSpeed: -20, armor: 100 },
+    base: { maxHp: 50, block: 5, damage: 20, attackSpeed: -20, armor: 100 },
     skills: [{ skill: 'M03', level: 1 }],
     rewards: [],
     skillRewards: [
@@ -46,7 +48,7 @@ export const ENEMIES = [
     base: { maxHp: 30, regenFlat: -3 },
     skills: [],
     rewards: [
-      { stat: 'damage', total: 1 },
+      { stat: 'damage', total: 50 },
     ],
     skillRewards: [
       { skill: 'S01', level: 1, at: 'first' },
@@ -57,7 +59,7 @@ export const ENEMIES = [
     id: 'E011', name: 'goblin', tier: 1, rank: 'common', profile: 'default', limit: 25,
     skills: [],
     rewards: [
-      { stat: 'damage', total: 1 },
+      { stat: 'damage', total: 50 },
     ],
     skillRewards: [
       { skill: 'S11', level: 1, at: 'first' },
@@ -95,7 +97,7 @@ export const ENEMIES = [
     id: 'E017', name: 'orc', tier: 2, rank: 'common', profile: 'default', limit: 25,
     skills: [],
     rewards: [
-      { stat: 'damage', total: 2 },
+      { stat: 'damage', total: 100 },
     ],
     skillRewards: [
       { skill: 'S18', level: 1, at: 'first' },
@@ -125,10 +127,10 @@ export const ENEMIES = [
   },
   {
     id: 'E010', name: 'vampire', tier: 1, rank: 'boss', profile: 'defensive', limit: 1,
-    base: { lifesteal: 0.4, damage: 1, attackSpeed: -15 },
+    base: { lifesteal: 0.4, damage: 33.33, attackSpeed: -15 },
     skills: [],
     rewards: [
-      { stat: 'damage', total: 0.5 },
+      { stat: 'damage', total: 25 },
       { stat: 'attackSpeed', total: 10 },
     ],
     skillRewards: [
@@ -159,7 +161,7 @@ export const ENEMIES = [
     id: 'E004', name: 'fire wizard apprentice', tier: 2, rank: 'common', profile: 'magic', limit: 25,
     skills: [],
     rewards: [
-      { stat: 'magicPower', total: 3 },
+      { stat: 'magicPower', total: 150 },
     ],
     skillRewards: [
       { skill: 'S20', level: 1, at: 'first' },
@@ -169,7 +171,7 @@ export const ENEMIES = [
     id: 'E005', name: 'assassin', tier: 2, rank: 'elite', profile: 'offensive', limit: 5,
     skills: [],
     rewards: [
-      { stat: 'damage', total: 1.8 },
+      { stat: 'damage', total: 90 },
     ],
     skillRewards: [
       { skill: 'S06', level: 1, at: 'first' },
@@ -189,11 +191,11 @@ export const ENEMIES = [
   },
   {
     id: 'E020', name: 'paladin', tier: 2, rank: 'boss', profile: 'tank', limit: 1,
-    base: { armor: 0, maxHp: 0, block: 0, damage: -4 },
+    base: { armor: 0, maxHp: 0, block: 0, damage: -74.07 },
     skills: [{ skill: 'M04', level: 1 }],
     rewards: [
       { stat: 'armor', total: 5 },
-      { stat: 'damage', total: 1 },
+      { stat: 'damage', total: 50 },
       { stat: 'maxHp', total: 5 },
     ],
     skillRewards: [],
@@ -202,7 +204,7 @@ export const ENEMIES = [
     id: 'E021', name: 'orc', tier: 3, rank: 'common', profile: 'default', limit: 25,
     skills: [],
     rewards: [
-      { stat: 'damage', total: 4 },
+      { stat: 'damage', total: 200 },
     ],
     skillRewards: [],
   },
@@ -210,7 +212,7 @@ export const ENEMIES = [
     id: 'E022', name: 'druid', tier: 3, rank: 'common', profile: 'magic', limit: 25,
     skills: [],
     rewards: [
-      { stat: 'damage', total: 4 },
+      { stat: 'damage', total: 200 },
     ],
     skillRewards: [],
   },
@@ -218,7 +220,7 @@ export const ENEMIES = [
     id: 'E023', name: 'troll', tier: 3, rank: 'common', profile: 'defensive', limit: 25,
     skills: [],
     rewards: [
-      { stat: 'damage', total: 4 },
+      { stat: 'damage', total: 200 },
     ],
     skillRewards: [],
   },
@@ -226,7 +228,7 @@ export const ENEMIES = [
     id: 'E024', name: 'fire wizard apprentice', tier: 3, rank: 'common', profile: 'magic', limit: 25,
     skills: [],
     rewards: [
-      { stat: 'damage', total: 4 },
+      { stat: 'damage', total: 200 },
     ],
     skillRewards: [],
   },

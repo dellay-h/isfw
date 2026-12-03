@@ -2,9 +2,9 @@
 
 export const PLAYER_BASE = {
   maxHp: 20,
-  damage: 0,        // attack power: scales attacks and on-hit damage
+  damage: 0,        // points: +100 = 2x attack and on-hit damage, -100 = half (game.js actionHit)
   attackSpeed: 0,   // points: +100 = 2x attacks per second, -100 = half (game.js actionRate)
-  magicPower: 0,    // scales spells
+  magicPower: 0,    // points: +100 = 2x spell damage, shields, heals; -100 = half
   magicSpeed: 0,    // points: +100 = 2x casts per second, -100 = half (game.js actionRate)
   maxMana: 0,
   manaRegen: 0,     // mana per second, only during fights (mana empties when a fight ends)
@@ -70,11 +70,10 @@ export const LIMIT_GROWTH = { share: 0.1, capMult: 40, rewardMult: 4 };
 // defeated, should raise the player's attribute by `share`, measured when the
 // player reaches it (every enemy of a lower tier fully defeated, no skills).
 // Attributes that start at 0 are measured with what they act on (offset):
-// dmg adds to the starting attack's 2 hit, mag pwr to 1; aspd and mag spd
-// are points on a 100% base speed.
+// dmg, mag pwr, aspd and mag spd are points on a 100% base.
 export const HEURISTIC = {
   share: 0.2,
-  offset: { damage: 2, attackSpeed: 100, magicSpeed: 100, magicPower: 1 },
+  offset: { damage: 100, attackSpeed: 100, magicSpeed: 100, magicPower: 100 },
 };
 
 // Player level: starts at 0; 1 xp per enemy defeated; going from level n to
@@ -158,11 +157,11 @@ export const ATTRS = [
 export const MODS = {
   hpFlat: { label: 'max hp +', to: [['maxHp', 'flat']] },
   maxHp: { label: 'max hp +% (0.1 = 10%)', to: [['maxHp', 'pct']] },
-  damageFlat: { label: 'dmg +', to: [['damage', 'flat']] },
-  damage: { label: 'dmg +% (0.1 = 10%)', to: [['damage', 'pct']] },
+  damageFlat: { label: 'dmg + points (100 = 2x hits, -100 = half)', to: [['damage', 'flat']] },
+  damage: { label: 'dmg +% hits (0.1 = 10%)', to: [['damage', 'pct']] },
   attackSpeedFlat: { label: 'aspd + points (100 = 2x attacks/s, -100 = half)', to: [['attackSpeed', 'flat']] },
   attackSpeed: { label: 'aspd +% attacks/s (0.1 = 10%)', to: [['attackSpeed', 'pct']] },
-  magicPowerFlat: { label: 'mag pwr +', to: [['magicPower', 'flat']] },
+  magicPowerFlat: { label: 'mag pwr + points (100 = 2x, -100 = half)', to: [['magicPower', 'flat']] },
   magicSpeedFlat: { label: 'mag spd + points (100 = 2x casts/s, -100 = half)', to: [['magicSpeed', 'flat']] },
   manaFlat: { label: 'max mp +', to: [['maxMana', 'flat']] },
   manaRegenFlat: { label: 'mp regen +/s', to: [['manaRegen', 'flat']] },

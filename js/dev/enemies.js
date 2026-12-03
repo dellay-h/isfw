@@ -27,7 +27,7 @@ const ATTR_DEFS = [
     key: a.key,
     label: a.key === 'regenFlat' ? 'regen (hp/s, negative = decay)' : a.label,
     path: `base.${a.key}`,
-    def: { damage: 1, attackSpeed: 10, magicPower: 1, magicSpeed: 10, maxMana: 20, manaRegen: 1, armor: 10, block: 1, blockShred: 1, regenFlat: 1, regenIn: 0.01, lifesteal: 0.25 }[a.key] ?? 1,
+    def: { damage: 50, attackSpeed: 10, magicPower: 50, magicSpeed: 10, maxMana: 20, manaRegen: 1, armor: 10, block: 1, blockShred: 1, regenFlat: 1, regenIn: 0.01, lifesteal: 0.25 }[a.key] ?? 1,
   })),
 ];
 const FIELDS = ['attrs', 'skills', 'rews', 'skrews'];
@@ -109,7 +109,7 @@ function attrsField(e, i) {
   const rbText = rb ? `<div class="calc">includes the ${G.rankOf(e)} bonus: +${num(rb * 100)}% on ${e.profile ? 'tier power × profile (extra attributes are added after it)' : 'its attributes'}; skills come after it</div>` : '';
   const calc = (e.profile
     ? `<div class="calc">tier ${G.tierAbs(e)} power × ${esc(e.profile)}${rb ? ` × ${G.rankOf(e)} bonus` : ''}${e.base ? ' + extra' : ''} → ${ATTRS.filter((a) => b[a.key]).map((a) => `${a.label} ${num(b[a.key])}`).join(' · ') || 'all 0'}</div>`
-    : '<div class="calc">no profile: uses only the attributes set here</div>') + rbText;
+    : '<div class="calc">no profile: uses only the attributes set here</div>') + rbText + actionsCalc(e, rb);
   return field(`${e.id}:attrs`, 'attributes', `(${e.profile ? `${esc(e.profile)} profile` : n})`, `<table class="dev-table">${rows}</table>${add}${calc}`);
 }
 
@@ -341,7 +341,7 @@ function onAction(el) {
       return;
     }
     case 'goto-skill': focusSkill(el.dataset.id); return;
-    case 'rew-add': (e.rewards ||= []).push({ stat: 'damage', total: 1 }); break;
+    case 'rew-add': (e.rewards ||= []).push({ stat: 'damage', total: 50 }); break;
     case 'rew-del': e.rewards.splice(j, 1); break;
     case 'rew-suggest': e.rewards[j].total = withC(() => G.suggestTotal(e, e.rewards[j])).total; break;
     case 'skr-add': {
@@ -396,6 +396,16 @@ const savePreview = () => {
   } catch {}
 };
 let getGameState = () => null;
+
+// How the enemy's actions are multiplied: every base x tier x rank (enemyScale),
+// then dmg / mag pwr (points, plus the profile's mult as a %).
+function actionsCalc(e, rb) {
+  const sc = withC(() => G.enemyScale(e));
+  const p = e.profile ? withC(() => G.profileDef(e.profile)) : null;
+  const pct = G.POWER_STATS.map((st) => [st, (p?.mult?.[st] ?? 1) - 1]).filter(([, v]) => v)
+    .map(([st, v]) => `${G.STAT_LABEL[st]} ${v > 0 ? '+' : ''}${num(v * 100)}%`);
+  return `<div class="calc">actions: every base × ${num(sc)} (${e.profile ? `tier ${G.tierAbs(e)}` : 'no tier'}${rb ? ` × ${G.rankOf(e)}` : ''})${pct.length ? `; ${esc(e.profile)} profile: ${pct.join(', ')}` : ''}; dmg and mag pwr are points (+100 = 2x)</div>`;
+}
 
 const PREVIEW_ATTRS = [
   ['maxHp', 'hp', 1], ['damage', 'dmg', 3], ['attackSpeed', 'aspd', 3], ['magicPower', 'mag pwr', 3],
@@ -555,7 +565,7 @@ export function initEnemies(opts = {}) {
   pv.addEventListener('click', (ev) => { const b = ev.target.closest('button[data-act]'); if (b) onPreviewAction(b); });
 
   $('#de-new').addEventListener('click', () => {
-    const e = { id: nextId(E(), 'E', 3), name: 'new enemy', tier: 1, rank: 'common', profile: 'default', limit: RANKS.common.limit, skills: [], rewards: [{ stat: 'damage', total: 1 }], skillRewards: [] };
+    const e = { id: nextId(E(), 'E', 3), name: 'new enemy', tier: 1, rank: 'common', profile: 'default', limit: RANKS.common.limit, skills: [], rewards: [{ stat: 'damage', total: 50 }], skillRewards: [] };
     E().push(e);
     open.add(e.id);
     for (const f of FIELDS) open.add(`${e.id}:${f}`);

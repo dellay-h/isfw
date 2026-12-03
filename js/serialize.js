@@ -11,7 +11,9 @@ const ENEMIES_HEADER = `// Enemy data. Written by the dev/enemies screen on ever
 //   profile       optional: enemy profile id (power.js). With a profile its
 //                 attributes are its tier's power level x the profile x its
 //                 rank bonus, plus base as extra on top; without one, base
-//                 is all it has (with the rank bonus)
+//                 is all it has (with the rank bonus). Damage and magic
+//                 power are points (+100 = 2x hits) on top of its actions'
+//                 bases x tier x rank (game.js enemyScale)
 //   limit         maximum number of kills
 //   unlockCost    optional: prestige points to unlock it (locked until paid;
 //                 stays unlocked through prestiges)
@@ -45,7 +47,11 @@ const SKILLS_HEADER = `// Skill data, shared by the player and enemies. Written 
 //                         the lifesteal attribute heals from it) or 'magic'
 //                         (ignores armor and block). Default: attacks
 //                         physical, spells magic
-//     base, scaling       hit = base + power x scaling
+//     base, scaling       hit = base x power multiplier: power (dmg for
+//                         attacks, mag pwr for spells) counts x scaling
+//                         (0 = none); +100 points = 2x, -100 = half, %
+//                         bonuses on top. Enemies: base x tier x rank too.
+//                         See game.js actionHit
 //     pctMaxHp            + this fraction of the target's max hp on each hit
 //     time, speedScaling  uses per second = speed multiplier / time; speed
 //                         (aspd for attacks, mag spd for spells) counts x
@@ -54,14 +60,16 @@ const SKILLS_HEADER = `// Skill data, shared by the player and enemies. Written 
 //     cost                mana per use (waits until affordable)
 //     lifesteal           heals this fraction of the damage dealt
 //     dot: { pctMaxHp, pctScaling, base, scaling, duration }   damage over time
-//          per stack per second = (pctMaxHp + power x pctScaling) x target max hp
-//          + base + power x scaling
-//     shield: { base, scaling, duration, type }    temporary hp, absorbs first;
+//          per stack per second = pctMaxHp x target max hp + base, each x
+//          the power multiplier (pctScaling / scaling: share of power)
+//     shield: { base, scaling, duration, type }    temporary hp (base x power
+//                         multiplier, like hit), absorbs first;
 //                         type 'physical' or 'magic': only absorbs that type
-//     heal: { pctMaxHp, base, scaling }            heals the user
+//     heal: { pctMaxHp, base, scaling }            heals the user (pctMaxHp x
+//                         own max hp + base x power multiplier)
 //     countdown           shows a countdown in the process panel
-//   onHit:   { type, base, scaling } extra damage on each attack hit (scaling x
-//            damage); type default physical
+//   onHit:   { type, base, scaling } extra damage on each attack hit (base x
+//            dmg multiplier, share scaling); type default physical
 //   empower: { mult, cooldown, armorPen } next attack deals +mult x damage
 //   mods:    attribute bonuses (keys in data.js MODS)
 //   attackPenalty: { at, mods } (player, attack skills) once the player has
@@ -178,17 +186,23 @@ const POWER_HEADER = `// Enemy power: tier power levels and enemy profiles. Writ
 //                                     that has a profile (keys: data.js ATTRS)
 //   { kind: 'tier', tier, mult }      every tier but tier 1: tier 1's base
 //                                     attributes x mult (tier 2 mult 5 = 5x
-//                                     tier 1)
+//                                     tier 1); also multiplies the base of
+//                                     every action of its enemies (hits,
+//                                     shields...): damage and magic power
+//                                     are not tier attributes
 //   { kind: 'profile', id, name, mult, add, skills }
 //                                     an enemy profile: each attribute =
 //                                     tier base x mult (default 1) + add
 //                                     (default 0); the enemy's own base is
-//                                     added on top. skills [{ skill, level }]:
+//                                     added on top. Damage / magic power:
+//                                     mult is a % on hits (2 = +100%), add
+//                                     is points. skills [{ skill, level }]:
 //                                     every enemy with the profile has them
 //   { kind: 'rank', rank, bonus }     elites / bosses: +bonus (0.5 = +50%)
 //                                     on the base stats (tier power x
 //                                     profile), before the enemy's own
-//                                     extra attributes and its skills
+//                                     extra attributes and its skills, and
+//                                     on the base of its actions
 `;
 const POWER_ORDER = ['kind', 'id', 'tier', 'rank', 'name', 'bonus', 'base', 'mult', 'add', 'skills'];
 
